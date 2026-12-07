@@ -2,6 +2,9 @@
 
 #include <shellapi.h>
 
+#include <string>
+
+#include "app/version.h"
 #include "ui/menu.h"
 
 namespace {
@@ -25,7 +28,8 @@ void TrayAdd(HWND hwnd) {
     gNid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     gNid.uCallbackMessage = kTrayIcon;
     gNid.hIcon = gTrayIcon;
-    lstrcpynW(gNid.szTip, L"Graphic EQ \u2014 Sa\u00edda Padr\u00e3o",
+    std::wstring tip = std::wstring(APP_NAME) + L" \u2014 Sa\u00edda Padr\u00e3o";
+    lstrcpynW(gNid.szTip, tip.c_str(),
               static_cast<int>(sizeof(gNid.szTip) / sizeof(gNid.szTip[0])));
     Shell_NotifyIconW(NIM_ADD, &gNid);
 }

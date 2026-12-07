@@ -8,9 +8,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 struct AudioCapture {
+    AudioCapture() = default;
     IMMDeviceEnumerator* enumerator = nullptr;
     IMMDevice*           device     = nullptr;
     IAudioClient*        client     = nullptr;
@@ -25,6 +27,8 @@ struct AudioCapture {
     int    blockAlign = 0;
     bool   ready = false;
     ULONGLONG retryAt = 0;
+    std::wstring deviceId;          // endpoint padrão usado pela captura
+    ULONGLONG nextDeviceCheck = 0;  // próxima checagem do endpoint padrão
 
     void Shutdown();
     bool Init();
@@ -34,6 +38,13 @@ struct AudioCapture {
 
     bool Ready() const { return ready; }
     int SampleRate() const { return sampleRate; }
+
+    // O struct possui ponteiros COM: copiar levaria a double release.
+    AudioCapture(const AudioCapture&) = delete;
+    AudioCapture& operator=(const AudioCapture&) = delete;
+
+private:
+    void CheckDevice(ULONGLONG now);
 };
 
 extern AudioCapture gAudio;

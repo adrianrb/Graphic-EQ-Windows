@@ -10,6 +10,7 @@
 #include "app/state.h"
 #include "app/version.h"
 #include "audio/capture.h"
+#include "dsp/envelope.h"
 #include "dsp/spectrum.h"
 #include "gfx/render.h"
 #include "ui/menu.h"
@@ -69,35 +70,10 @@ void UpdateAudio(ULONGLONG now) {
         (now - gLastTickMs) / 1000.0, 0.001, 0.1));
     gLastTickMs = now;
 
-    const float attack = 1.0f - std::exp(-dt / 0.035f);
-    const float release = 1.0f - std::exp(-dt / 0.100f);
     const float gain = GainFromSensitivity(gState.sensitivity);
-
-    bool active = false;
-    for (size_t i = 0; i < gDisplay.size(); ++i) {
-        const float target = std::clamp(gRaw[i] * gain, 0.0f, 1.0f);
-        float value = gDisplay[i];
-        const float factor = target > value ? attack : release;
-        value += (target - value) * factor;
-        if (value < 0.002f) {
-            value = 0.0f;
-        }
-        gDisplay[i] = value;
-
-        if (value >= gPeak[i]) {
-            gPeak[i] = value;
-            gPeakAt[i] = now;
-        } else if (now - gPeakAt[i] > 350) {
-            gPeak[i] = std::max(value, gPeak[i] - 0.55f * dt);
-        }
-        if (gPeak[i] < 0.00001f) {
-            gPeak[i] = 0.0f;
-        }
-
-        if (value > 0.004f || gPeak[i] > 0.004f) {
-            active = true;
-        }
-    }
+    const bool active = dsp::UpdateLevels(
+        gRaw, gain, dt, static_cast<std::uint64_t>(now), gDisplay, gPeak,
+        gPeakAt);
 
     const bool audioStatus =
         gCaptureReady &&
@@ -156,12 +132,12 @@ void ApplyTopmost() {
 }
 
 void ApplyWidth(int width) {
-    const int w = std::clamp(width, MIN_WIDTH, MAX_WIDTH);
+    const int w = std::clamp(width, MIN_WIDTH, MaxPanelWidth());
     const int h = std::max(80, static_cast<int>(
                                    std::lround(w * PANEL_ASPECT)));
     gState.width = w;
     if (gMain) {
-        SetWindowPos(gMain, nullptr, 0, 0, w, h,
+        SetWindowPos(gMain, nullptr, 0, 0, DpiScale(w), DpiScale(h),
                      SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
     RequestRepaint();
@@ -195,7 +171,7 @@ void ToggleTopmost() {
 }
 
 void ShowAbout() {
-    std::wstring msg = L"Graphic EQ \u2014 Sa\u00edda Padr\u00e3o\nVers\u00e3o ";
+    std::wstring msg = std::wstring(APP_NAME) + L" \u2014 Sa\u00edda Padr\u00e3o\nVers\u00e3o ";
     msg += APP_VERSION;
     msg += L"\n\nVisualizador de espectro para Windows.\n"
            L"Captura a sa\u00edda padr\u00e3o via WASAPI loopback; "
@@ -229,6 +205,18 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     case WM_SIZE:
         RequestRepaint();
         return 0;
+
+    case WM_DPICHANGED: {
+        // O painel é redesenhado em tamanho físico; mantém a largura lógica.
+        gDpi = HIWORD(wParam);
+        const RECT* suggested = reinterpret_cast<const RECT*>(lParam);
+        const int w = DpiScale(gState.width);
+        const int h = DpiScale(std::max(
+            80, static_cast<int>(std::lround(gState.width * PANEL_ASPECT))));
+        SetWindowPos(hwnd, nullptr, suggested->left, suggested->top, w, h,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+        return 0;
+    }
 
     case WM_ERASEBKGND:
         return 1;
@@ -294,17 +282,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             break;
         }
         break;
-
-    case WM_GETMINMAXINFO: {
-        RECT rc = { 0, 0, MIN_WIDTH,
-                    static_cast<LONG>(std::lround(MIN_WIDTH * PANEL_ASPECT)) };
-        AdjustWindowRect(&rc, static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_STYLE)),
-                         FALSE);
-        auto* mmi = reinterpret_cast<MINMAXINFO*>(lParam);
-        mmi->ptMinTrackSize.x = rc.right - rc.left;
-        mmi->ptMinTrackSize.y = rc.bottom - rc.top;
-        return 0;
-    }
 
     case WM_DESTROY:
         SaveIni();

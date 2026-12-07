@@ -1,0 +1,71 @@
+# Teste manual — Graphic EQ 1.2.0
+
+Testes de host (`make test`) cobrem DSP, bandas, envelope e escala. Os itens
+abaixo precisam ser executados no Windows, com o `.exe` release.
+
+**Pré-requisitos:** Windows 10/11 x64, `GraphicEQ.exe` 1.2.0, um player de
+áudio e, para DPI, um monitor com escala diferente da primária (se possível).
+
+## Captura e troca de dispositivo
+
+- [ ] Abrir o app com a saída padrão ativa e tocar música: os LEDs acompanham o som.
+- [ ] Trocar a saída padrão no Windows durante a reprodução (alto-falante ↔ headset).
+- [ ] Confirmar que a captura volta em ~1 s, sem reiniciar o app.
+- [ ] Pausar o player: status `SEM ÁUDIO` após ~1,5 s e LEDs zerados.
+- [ ] Desativar todos os dispositivos de saída e abrir o app: status `SEM CAPTURA`,
+      sem travar; reativar um dispositivo e confirmar a recuperação.
+
+## Downmix
+
+- [ ] Tocar estéreo normal e conferir que o espectro reage.
+- [ ] Tocar um sinal com canais fora de fase (L = −R): o gráfico **não** deve ficar
+      em silêncio (o downmix usa o canal de maior valor absoluto).
+- [ ] Repetir com saída mono, se o dispositivo permitir.
+
+## DPI e multi-monitor
+
+- [ ] Testar em 100%, 150% e 200%: texto, LEDs e borda nítidos, sem corte.
+- [ ] Mover o painel entre monitores com DPIs diferentes: ele mantém a largura
+      lógica e é redesenhado no tamanho físico do monitor.
+- [ ] Abrir as Opções em cada escala: controles e fontes utilizáveis, slider de
+      largura dentro do limite da tela.
+- [ ] Com `W=520` no `.ini`, alternar 100% ↔ 150% e reiniciar: a largura física
+      acompanha a escala, a lógica continua 520.
+
+## Opacidade e renderização
+
+- [ ] Opacidade 0%: fundo invisível, LEDs/texto/borda visíveis.
+- [ ] Com opacidade 0%, arrastar o painel pelo corpo: continua arrastável.
+- [ ] Opacidade 100%: LEDs e pico sem contorno preto ou “furos” transparentes.
+- [ ] Alternar tema semáforo e tema simples; conferir cores e pico branco/colorido.
+
+## Inicialização com o Windows
+
+- [ ] Marcar **Iniciar com o Windows** e conferir
+      `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\GraphicEQ`.
+- [ ] Desmarcar e confirmar a remoção do valor.
+- [ ] Negar acesso à chave `Run` pelas permissões do regedit, tentar marcar e
+      confirmar que o checkbox reverte com aviso (o app não deve mentir no `.ini`).
+
+## UI, persistência e instância
+
+- [ ] Abrir uma segunda instância: a janela existente recebe o foco.
+- [ ] Testar duplo clique (Opções), clique direito (menu), bandeja e `Alt+F4`.
+- [ ] Alterar bandas, sensibilidade, cor, pico, topmost e opacidade; fechar e
+      reabrir: valores restaurados do `GraphicEQ.ini`.
+- [ ] Arrastar o painel, sair e reabrir: posição restaurada; se o monitor sumiu,
+      a janela reaparece visível.
+
+## Portabilidade e metadados
+
+- [ ] Extrair `GraphicEQ-1.2.0-win64-portable.zip` em uma pasta limpa e executar.
+- [ ] Confirmar que não pede DLLs do MinGW e que usa visual styles do Windows.
+- [ ] Conferir “Sobre” e propriedades do `.exe` com versão 1.2.0.
+- [ ] Testar com um app em modo exclusivo/ASIO: comportamento esperado é não
+      capturar o áudio desse app.
+
+## Regressão rápida
+
+- [ ] Menu Tamanho (75%–250%) e largura mínima/máxima continuam funcionando.
+- [ ] Redimensionar/mover não deixa rastro no desktop nem perde a opacidade.
+- [ ] Uso de CPU estável com o app parado e com áudio tocando.

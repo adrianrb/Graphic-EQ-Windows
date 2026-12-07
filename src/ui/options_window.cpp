@@ -8,6 +8,7 @@
 #include "app/config.h"
 #include "app/ids.h"
 #include "app/state.h"
+#include "app/version.h"
 #include "gfx/render.h"
 #include "ui/main_window.h"
 
@@ -15,9 +16,20 @@ namespace {
 
 HINSTANCE gInst = nullptr;
 HBRUSH gSwatchBrush = nullptr;
+HFONT gUiFont = nullptr;
 COLORREF gCustomColors[16] = {};
 
 LRESULT CALLBACK OptionsProc(HWND, UINT, WPARAM, LPARAM);
+
+HFONT EnsureUiFont() {
+    if (!gUiFont) {
+        gUiFont = CreateFontW(
+            -DpiScale(12), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+            CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+    }
+    return gUiFont;
+}
 
 void UpdateSwatchBrush() {
     if (gSwatchBrush) {
@@ -52,12 +64,13 @@ void PickColor(HWND owner) {
 void CreateControls(HWND h) {
     const HINSTANCE inst =
         reinterpret_cast<HINSTANCE>(GetWindowLongPtrW(h, GWLP_HINSTANCE));
-    HFONT font = static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
+    HFONT font = EnsureUiFont();
 
     auto mk = [&](const wchar_t* cls, const wchar_t* text, DWORD style,
                   int x, int y, int w, int hh, int id) -> HWND {
         HWND c = CreateWindowExW(0, cls, text, WS_CHILD | WS_VISIBLE | style,
-                                 x, y, w, hh, h,
+                                 DpiScale(x), DpiScale(y),
+                                 DpiScale(w), DpiScale(hh), h,
                                  reinterpret_cast<HMENU>(
                                      static_cast<INT_PTR>(id)),
                                  inst, nullptr);
@@ -93,7 +106,8 @@ void CreateControls(HWND h) {
     HWND width = mk(TRACKBAR_CLASSW, L"",
                     TBS_HORZ | TBS_AUTOTICKS, 12, 192, 488, 32,
                     IDC_SLIDER_WIDTH);
-    SendMessageW(width, TBM_SETRANGE, TRUE, MAKELPARAM(MIN_WIDTH, MAX_WIDTH));
+    SendMessageW(width, TBM_SETRANGE, TRUE,
+                 MAKELPARAM(MIN_WIDTH, MaxPanelWidth()));
     SendMessageW(width, TBM_SETTICFREQ, 100, 0);
 
     mk(L"STATIC", L"Opacidade do painel: 85%", SS_LEFT,
@@ -141,6 +155,10 @@ void OptionsCleanup() {
         DeleteObject(gSwatchBrush);
         gSwatchBrush = nullptr;
     }
+    if (gUiFont) {
+        DeleteObject(gUiFont);
+        gUiFont = nullptr;
+    }
 }
 
 bool RegisterOptionsClass(HINSTANCE hInst, HICON big, HICON small) {
@@ -165,7 +183,7 @@ void SyncOptions() {
     SetLabel(gOpts, IDC_LBL_SENS, L"Sensibilidade: %d%%",
              gState.sensitivity);
     SetLabel(gOpts, IDC_LBL_WIDTH, L"Largura do painel: %d px",
-             gState.width);
+             DpiScale(gState.width));
     SetLabel(gOpts, IDC_LBL_OPACITY, L"Opacidade do painel: %d%%",
              gState.opacity);
 
@@ -191,7 +209,7 @@ void SyncOptions() {
 
 void ShowOptions() {
     if (!gOpts) {
-        RECT rc = { 0, 0, OPT_CW, OPT_CH };
+        RECT rc = { 0, 0, DpiScale(OPT_CW), DpiScale(OPT_CH) };
         AdjustWindowRect(&rc, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, FALSE);
         gOpts = CreateWindowExW(
             0, OPT_CLASS, L"Op\u00e7\u00f5es...",
@@ -261,7 +279,16 @@ LRESULT CALLBACK OptionsProc(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
             case IDC_CHK_STARTUP:
                 gState.startup =
                     IsDlgButtonChecked(h, IDC_CHK_STARTUP) == BST_CHECKED;
-                SetStartup(gState.startup);
+                if (!SetStartup(gState.startup)) {
+                    gState.startup = !gState.startup;
+                    CheckDlgButton(h, IDC_CHK_STARTUP,
+                                   gState.startup ? BST_CHECKED
+                                                  : BST_UNCHECKED);
+                    MessageBoxW(h,
+                                L"N\u00e3o foi poss\u00edvel alterar a "
+                                L"inicializa\u00e7\u00e3o autom\u00e1tica.",
+                                APP_NAME, MB_OK | MB_ICONWARNING);
+                }
                 SaveIni();
                 break;
             case IDC_CHK_PEAK:
@@ -310,7 +337,7 @@ LRESULT CALLBACK OptionsProc(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
         case IDC_SLIDER_WIDTH:
             ApplyWidth(pos);
             SetLabel(h, IDC_LBL_WIDTH, L"Largura do painel: %d px",
-                     gState.width);
+                     DpiScale(gState.width));
             break;
         case IDC_SLIDER_OPACITY:
             gState.opacity = std::clamp(pos, 0, 100);

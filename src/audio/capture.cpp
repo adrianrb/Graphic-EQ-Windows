@@ -22,6 +22,8 @@ void AudioCapture::Shutdown() {
     channels = 0;
     blockAlign = 0;
     format = Format::Unsupported;
+    deviceId.clear();
+    nextDeviceCheck = 0;
 }
 
 bool AudioCapture::Init() {
@@ -39,6 +41,19 @@ bool AudioCapture::Init() {
         Shutdown();
         return false;
     }
+
+    // Guarda o ID para detectar mudanças no endpoint padrão.
+    LPWSTR id = nullptr;
+    hr = device->GetId(&id);
+    if (FAILED(hr) || !id) {
+        if (id) {
+            CoTaskMemFree(id);
+        }
+        Shutdown();
+        return false;
+    }
+    deviceId = id;
+    CoTaskMemFree(id);
 
     hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
                           reinterpret_cast<void**>(&client));
@@ -109,18 +124,27 @@ bool AudioCapture::Init() {
     }
 
     ready = true;
+    nextDeviceCheck = GetTickCount64() + 1000;
     return true;
 }
 
 std::size_t AudioCapture::Poll(std::vector<float>& mono) {
     mono.clear();
 
+    const ULONGLONG now = GetTickCount64();
     if (!ready) {
-        const ULONGLONG now = GetTickCount64();
         if (now >= retryAt) {
             retryAt = now + 1000;
             Init();
         }
+        return 0;
+    }
+
+    // O loopback fica preso ao endpoint em que foi aberto. Se o usuário trocar
+    // a saída padrão no Windows, o stream antigo não entrega mais dados; sem
+    // esta checagem o app ficaria em "SEM ÁUDIO" até ser reiniciado.
+    CheckDevice(now);
+    if (!ready) {
         return 0;
     }
 
@@ -156,50 +180,56 @@ std::size_t AudioCapture::Poll(std::vector<float>& mono) {
             } else if (mono.size() < 96000) {
                 const BYTE* p = data;
                 for (UINT32 f = 0; f < frames; ++f) {
-                    float soma = 0.0f;
+                    // Downmix por maior valor absoluto: preserva o sinal e
+                    // evita que L = -R (fora de fase) vire silêncio.
+                    float best = 0.0f;
+                    float bestAbs = -1.0f;
+
                     for (int ch = 0; ch < channels; ++ch) {
+                        float v = 0.0f;
                         switch (format) {
-                        case Format::Float32: {
-                            float v;
+                        case Format::Float32:
                             std::memcpy(&v, p, sizeof(float));
-                            soma += v;
                             p += sizeof(float);
                             break;
-                        }
                         case Format::Int16: {
-                            int16_t v;
-                            std::memcpy(&v, p, sizeof(int16_t));
-                            soma += static_cast<float>(v) / 32768.0f;
+                            int16_t raw;
+                            std::memcpy(&raw, p, sizeof(int16_t));
+                            v = static_cast<float>(raw) / 32768.0f;
                             p += sizeof(int16_t);
                             break;
                         }
                         case Format::Int24: {
-                            int32_t v = static_cast<int32_t>(p[0]) |
-                                        (static_cast<int32_t>(p[1]) << 8) |
-                                        (static_cast<int32_t>(p[2]) << 16);
-                            if (v & 0x00800000) {
-                                v |= static_cast<int32_t>(0xFF000000);
+                            int32_t raw = static_cast<int32_t>(p[0]) |
+                                          (static_cast<int32_t>(p[1]) << 8) |
+                                          (static_cast<int32_t>(p[2]) << 16);
+                            if (raw & 0x00800000) {
+                                raw |= static_cast<int32_t>(0xFF000000);
                             }
-                            soma += static_cast<float>(v) / 8388608.0f;
+                            v = static_cast<float>(raw) / 8388608.0f;
                             p += 3;
                             break;
                         }
                         case Format::Int32: {
-                            int32_t v;
-                            std::memcpy(&v, p, sizeof(int32_t));
-                            soma += static_cast<float>(
-                                        static_cast<double>(v) /
-                                        2147483648.0);
+                            int32_t raw;
+                            std::memcpy(&raw, p, sizeof(int32_t));
+                            v = static_cast<float>(
+                                static_cast<double>(raw) / 2147483648.0);
                             p += sizeof(int32_t);
                             break;
                         }
                         case Format::Unsupported:
                             break;
                         }
+
+                        const float a = std::fabs(v);
+                        if (a > bestAbs) {
+                            bestAbs = a;
+                            best = v;
+                        }
                     }
-                    const float m = std::clamp(
-                        soma / static_cast<float>(channels), -1.0f, 1.0f);
-                    mono.push_back(m);
+
+                    mono.push_back(std::clamp(best, -1.0f, 1.0f));
                     ++produced;
                 }
             }
@@ -207,4 +237,42 @@ std::size_t AudioCapture::Poll(std::vector<float>& mono) {
         }
     }
     return produced;
+}
+
+void AudioCapture::CheckDevice(ULONGLONG now) {
+    if (!ready || now < nextDeviceCheck) {
+        return;
+    }
+    nextDeviceCheck = now + 1000;
+
+    IMMDevice* current = nullptr;
+    if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole,
+                                                   &current))) {
+        if (current) {
+            current->Release();
+        }
+        Shutdown();
+        retryAt = now;
+        return;
+    }
+
+    LPWSTR id = nullptr;
+    if (FAILED(current->GetId(&id)) || !id) {
+        if (id) {
+            CoTaskMemFree(id);
+        }
+        current->Release();
+        Shutdown();
+        retryAt = now;
+        return;
+    }
+
+    const bool changed = deviceId != id;
+    CoTaskMemFree(id);
+    current->Release();
+
+    if (changed) {
+        Shutdown();
+        retryAt = now;
+    }
 }

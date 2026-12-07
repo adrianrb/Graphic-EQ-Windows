@@ -42,7 +42,11 @@ struct Palette {
 Palette gPalette;
 HFONT gHeaderFont = nullptr;
 HFONT gLabelFont = nullptr;
-int gFontWidth = 0;
+int gHeaderPx = 0;
+int gLabelPx = 0;
+HBRUSH gPanelBrush = nullptr;
+std::vector<float> gCenters;
+int gCentersBands = -1;
 
 HBITMAP gDib = nullptr;
 HDC gDibDC = nullptr;
@@ -132,6 +136,11 @@ COLORREF PeakColor() {
 }
 
 void DeletePalette() {
+    // Um brush selecionado não pode ser deletado; seleciona um brush stock
+    // antes de liberar a paleta (o desenho dos LEDs deixa um selecionado).
+    if (gDibDC) {
+        SelectObject(gDibDC, GetStockObject(NULL_BRUSH));
+    }
     for (HBRUSH b : gPalette.on) {
         if (b) DeleteObject(b);
     }
@@ -172,17 +181,18 @@ void EnsurePalette(int segments) {
 }
 
 void EnsureFonts(int width) {
-    if (gFontWidth == width && gHeaderFont && gLabelFont) {
+    const float scale = std::clamp(width / static_cast<float>(DEFAULT_WIDTH),
+                                   0.5f, 2.0f);
+    const int headerPx = std::max(9, static_cast<int>(std::lround(13 * scale)));
+    const int labelPx = std::max(7, static_cast<int>(std::lround(9.5f * scale)));
+
+    if (headerPx == gHeaderPx && labelPx == gLabelPx &&
+        gHeaderFont && gLabelFont) {
         return;
     }
 
     if (gHeaderFont) DeleteObject(gHeaderFont);
     if (gLabelFont) DeleteObject(gLabelFont);
-
-    const float scale = std::clamp(width / static_cast<float>(DEFAULT_WIDTH),
-                                   0.5f, 2.0f);
-    const int headerPx = std::max(9, static_cast<int>(std::lround(13 * scale)));
-    const int labelPx = std::max(7, static_cast<int>(std::lround(9.5f * scale)));
 
     gHeaderFont = CreateFontW(
         -headerPx, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
@@ -192,7 +202,23 @@ void EnsureFonts(int width) {
         -labelPx, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
         OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
         FIXED_PITCH | FF_MODERN, L"Consolas");
-    gFontWidth = width;
+    gHeaderPx = headerPx;
+    gLabelPx = labelPx;
+}
+
+HBRUSH PanelBrush() {
+    if (!gPanelBrush) {
+        gPanelBrush = CreateSolidBrush(kPanelColor);
+    }
+    return gPanelBrush;
+}
+
+const std::vector<float>& CentersFor(int bands) {
+    if (gCentersBands != bands) {
+        gCenters = dsp::BandPlan::centers(bands);
+        gCentersBands = bands;
+    }
+    return gCenters;
 }
 
 void FreeDib() {
@@ -245,21 +271,18 @@ void DrawPanel(HDC hdc, int width, int height) {
     }
 
     RECT all = { 0, 0, width, height };
-    HBRUSH bg = CreateSolidBrush(RGB(0, 0, 0));
-    FillRect(hdc, &all, bg);
-    DeleteObject(bg);
+    FillRect(hdc, &all, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
 
     const float scale = std::clamp(width / static_cast<float>(DEFAULT_WIDTH),
                                    0.5f, 2.2f);
     const int pad = std::max(6, static_cast<int>(std::lround(8 * scale)));
     const int radius = std::max(6, static_cast<int>(std::lround(13 * scale)));
 
-    HBRUSH panel = CreateSolidBrush(kPanelColor);
+    HBRUSH panel = PanelBrush();
     HGDIOBJ oldBrush = SelectObject(hdc, panel);
     HGDIOBJ oldPen = SelectObject(hdc, GetStockObject(NULL_PEN));
     RoundRect(hdc, 0, 0, width, height, radius * 2, radius * 2);
     SelectObject(hdc, oldBrush);
-    DeleteObject(panel);
 
     const COLORREF borderColor =
         gState.traffic ? RGB(43, 224, 122) : gState.color;
@@ -299,7 +322,7 @@ void DrawPanel(HDC hdc, int width, int height) {
     TextOutW(hdc, width - pad - statusSize.cx, pad, status,
              static_cast<int>(wcslen(status)));
 
-    const int headerPx = std::max(9, static_cast<int>(std::lround(13 * scale)));
+    const int headerPx = gHeaderPx;
     const int dividerY = pad + headerPx + static_cast<int>(std::lround(4 * scale));
     HPEN divider = CreatePen(PS_SOLID, 1, borderColor);
     SelectObject(hdc, divider);
@@ -345,8 +368,7 @@ void DrawPanel(HDC hdc, int width, int height) {
     SelectObject(hdc, gLabelFont);
     SetTextColor(hdc, kTextLabel);
 
-    const std::vector<float> centers =
-        dsp::BandPlan::centers(bands);
+    const std::vector<float>& centers = CentersFor(bands);
     const bool allLabels = colW >= static_cast<int>(std::lround(24.0f * scale));
 
     for (int i = 0; i < bands; ++i) {
@@ -388,6 +410,7 @@ void DrawPanel(HDC hdc, int width, int height) {
         }
     }
 
+    SelectObject(hdc, oldBrush);
     SelectObject(hdc, oldPen);
     SelectObject(hdc, oldFont);
 }
@@ -412,10 +435,10 @@ void RenderLayered() {
     GdiFlush();
 
     // O GDI desenha sem alpha. O fundo do painel é convertido para a opacidade
-    // escolhida (0 = totalmente transparente, 100 = totalmente opaco); LEDs,
-    // texto e borda ficam sempre opacos.
+    // escolhida; LEDs, texto e borda ficam sempre opacos. Em 0% o fundo usa
+    // alpha 1 (imperceptível) para o painel continuar arrastável.
     const BYTE panelAlpha = static_cast<BYTE>(std::clamp(
-        255 * gState.opacity / 100, 0, 255));
+        255 * gState.opacity / 100, 1, 255));
     auto* pixels = static_cast<DWORD*>(gDibBits);
     const int total = width * height;
     for (int i = 0; i < total; ++i) {
@@ -424,9 +447,8 @@ void RenderLayered() {
         if (rgb == kPanelRgb) {
             alpha = panelAlpha;
         } else if (rgb == 0) {
-            // Cantos arredondados: em 0% somem por completo; acima disso ficam
-            // com alpha 1 para manter a área arrastável.
-            alpha = panelAlpha == 0 ? 0 : 1;
+            // Cantos arredondados: alpha 1 mantém a área arrastável.
+            alpha = 1;
         }
         const BYTE r = static_cast<BYTE>((pixels[i] >> 16) & 0xFF);
         const BYTE g = static_cast<BYTE>((pixels[i] >> 8) & 0xFF);
@@ -464,6 +486,12 @@ void InvalidatePalette() {
 
 void FreeRender() {
     DeletePalette();
+    if (gPanelBrush) {
+        DeleteObject(gPanelBrush);
+        gPanelBrush = nullptr;
+    }
+    gCenters.clear();
+    gCentersBands = -1;
     if (gHeaderFont) {
         DeleteObject(gHeaderFont);
         gHeaderFont = nullptr;
@@ -472,6 +500,7 @@ void FreeRender() {
         DeleteObject(gLabelFont);
         gLabelFont = nullptr;
     }
-    gFontWidth = 0;
+    gHeaderPx = 0;
+    gLabelPx = 0;
     FreeDib();
 }

@@ -3,7 +3,7 @@
 Visualizador de espectro da saída padrão do Windows, port nativo do
 [`graph-eq`](../graph-eq) Android para **C++17 + Win32 + GDI + WASAPI loopback**.
 
-Versão atual: **1.1.0**.
+Versão atual: **1.2.0**.
 
 <img src="icon128x128.png" alt="Ícone do Graphic EQ" width="96">
 
@@ -29,13 +29,18 @@ Versão atual: **1.1.0**.
 
 - Analisa o áudio que está tocando no dispositivo de saída padrão (loopback),
   sem tocar ou modificar o som.
+- Acompanha a troca do dispositivo de saída padrão: se você mudar a saída no
+  Windows, a captura é reinicializada sozinha em cerca de 1 s.
 - FFT de 2048 amostras com janela Hann, recalculada a cada 10 ms.
 - 3 a 19 bandas logarítmicas entre 25 Hz e 16 kHz.
 - Escala de −72 a −6 dB com tilt de +2,5 dB/oitava, como no app Android.
 - LEDs com ataque de 35 ms, queda de 100 ms, pico com hold de 350 ms e
   tema semáforo opcional.
 - Painel sem moldura, sempre visível, arrastável e com opacidade ajustável
-  de 0% a 100% no fundo (LEDs, texto e borda continuam opacos).
+  de 0% a 100% no fundo (LEDs, texto e borda continuam opacos). Mesmo em 0%
+  o painel continua arrastável.
+- Interface ciente de DPI (PerMonitorV2) e com visual styles do Windows;
+  os tamanhos persistidos são lógicos (96 dpi) e escalam no início do app.
 - Opções de sensibilidade, largura, cor dos LEDs, tema, pico, topmost e
   inicialização com o Windows.
 - Ícone na bandeja, instância única e configuração persistida em
@@ -51,6 +56,9 @@ apenas lê a saída padrão do Windows via WASAPI loopback. O áudio reproduzido
 O loopback só recebe dados enquanto há reprodução. Com o player pausado, o painel
 fica em silêncio (comportamento esperado). Aplicativos que usam modo exclusivo ou
 ASIO podem não ser capturados pelo loopback compartilhado.
+
+O downmix escolhe, por amostra, o canal de maior valor absoluto (preservando o
+sinal). Isso evita que um estéreo fora de fase (L = −R) apareça como silêncio.
 
 ## Uso
 
@@ -71,13 +79,17 @@ Requisitos no Linux/WSL:
 - `x86_64-w64-mingw32-g++` (GCC 12 ou mais novo)
 - `x86_64-w64-mingw32-windres`
 - `make`
+- `python3` (opcional; apenas para `make dist`)
 
 ```sh
 make release  # release -> output/GraphicEQ.exe
 make          # alias para o build release
 make test     # roda os testes de DSP no host
+make dist     # empacota output/GraphicEQ-<versão>-win64-portable.zip
 make clean    # apaga build/ e output/
 ```
+
+Roteiro de teste manual de GUI/WASAPI/DPI: `docs/SMOKE_TEST.md`.
 
 O build padrão é release: `-O2 -DNDEBUG` e link com `-s` (sem símbolos de
 depuração). O `Makefile` usa `-static`; sem isso o executável dependeria de
@@ -91,7 +103,8 @@ Devem aparecer apenas DLLs do sistema (KERNEL32, USER32, GDI32, OLE32,
 COMCTL32, COMdlg32, ADVAPI32, SHELL32, msvcrt).
 
 O ícone é gerado por `tools/make_icon.py` (requer Pillow) e já está versionado em
-`src/res/app.ico`; o build não precisa de Python.
+`src/res/app.ico`; o build não precisa de Python. O `make dist` usa
+`tools/make_dist.py` (somente biblioteca padrão do Python).
 
 ## Estrutura
 
@@ -99,12 +112,14 @@ O ícone é gerado por `tools/make_icon.py` (requer Pillow) e já está versiona
 src/main.cpp              entrada, instância única, Alt+F4
 src/app/                  ids, estado global, configuração e versão
 src/audio/capture.*       WASAPI loopback do dispositivo padrão
-src/dsp/                  FFT, plano de bandas e análise espectral
+src/dsp/                  FFT, plano de bandas, análise e envelope
 src/gfx/render.*          desenho GDI e janela em camadas
 src/ui/                   janela principal, opções, menu e bandeja
-src/res/                  ícone, metadados e IDs de recurso
-tests/dsp_test.cpp        teste de host (FFT/bandas/escala)
+src/res/                  ícone, manifesto, metadados e IDs de recurso
+tests/dsp_test.cpp        teste de host (FFT/bandas/envelope/escala)
 tools/make_icon.py        gerador do ícone
+tools/make_dist.py        empacotador do zip portátil
+docs/SMOKE_TEST.md        roteiro de teste manual (Windows)
 docs/screenshots/         capturas de tela usadas no README
 ```
 
@@ -115,7 +130,7 @@ docs/screenshots/         capturas de tela usadas no README
 | Chave | Padrão | Significado |
 | --- | --- | --- |
 | `X`, `Y` | canto superior direito | posição do painel |
-| `W` | `520` | largura em pixels (260–1300) |
+| `W` | `520` | largura lógica em unidades de 96 dpi (260–1300) |
 | `Bands` | `15` | número de bandas (3–19) |
 | `Sensitivity` | `50` | sensibilidade (0–100) |
 | `Opacity` | `85` | opacidade do fundo do painel (0–100%) |

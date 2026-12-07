@@ -3,7 +3,7 @@
 //
 // Interação:
 //  - Arraste com o botão esquerdo para mover o painel.
-//  - Duplo clique ou clique direito → Opções...
+//  - Duplo clique abre as Opções; clique direito abre o menu.
 //  - Menu de tamanho, sempre visível, Sobre e Sair (Alt+F4).
 //  - Ícone na bandeja com o mesmo menu.
 //  - Configuração em GraphicEQ.ini, ao lado do executável.
@@ -20,6 +20,7 @@
 #include "app/config.h"
 #include "app/ids.h"
 #include "app/state.h"
+#include "app/version.h"
 #include "audio/capture.h"
 #include "res/resource.h"
 #include "ui/main_window.h"
@@ -68,15 +69,25 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
         return 0;
     }
 
-    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const HRESULT hrCom = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(hrCom) && hrCom != RPC_E_CHANGED_MODE) {
+        MessageBoxW(nullptr,
+                    L"Falha ao inicializar o COM. A captura de \u00e1udio "
+                    L"n\u00e3o pode continuar.",
+                    APP_NAME, MB_OK | MB_ICONERROR);
+        CloseHandle(single);
+        return 1;
+    }
+    const bool comInitialized = SUCCEEDED(hrCom);
 
     INITCOMMONCONTROLSEX icc = { sizeof(icc), ICC_BAR_CLASSES };
     InitCommonControlsEx(&icc);
 
+    InitDpi();
     ConfigInit();
     LoadIni();
     if (gState.startup) {
-        SetStartup(true);   // conserta o caminho se o .exe foi movido
+        (void)SetStartup(true);   // conserta o caminho se o .exe foi movido
     }
     OptionsInit();
 
@@ -87,14 +98,27 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
         hInst, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON,
         GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
 
-    TrayInit(smallIcon);
-    RegisterMainWindowClass(hInst, bigIcon, smallIcon);
-    RegisterOptionsClass(hInst, bigIcon, smallIcon);
+    const bool mainClassOk = RegisterMainWindowClass(hInst, bigIcon, smallIcon);
+    const bool optClassOk = RegisterOptionsClass(hInst, bigIcon, smallIcon);
+    if (!mainClassOk || !optClassOk) {
+        MessageBoxW(nullptr, L"Falha ao registrar as janelas do aplicativo.",
+                    APP_NAME, MB_OK | MB_ICONERROR);
+        OptionsCleanup();
+        if (smallIcon) DestroyIcon(smallIcon);
+        if (bigIcon) DestroyIcon(bigIcon);
+        if (comInitialized) CoUninitialize();
+        CloseHandle(single);
+        return 1;
+    }
 
-    const int width = std::clamp(gState.width, MIN_WIDTH, MAX_WIDTH);
+    TrayInit(smallIcon);
+
+    const int width = std::clamp(gState.width, MIN_WIDTH, MaxPanelWidth());
     const int height = std::max(80, static_cast<int>(
                                       std::lround(width * PANEL_ASPECT)));
     gState.width = width;
+    const int windowWidth = DpiScale(width);
+    const int windowHeight = DpiScale(height);
 
     int x = CW_USEDEFAULT;
     int y = CW_USEDEFAULT;
@@ -104,20 +128,21 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
     } else {
         RECT work = {};
         if (SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0)) {
-            x = work.right - width - 24;
-            y = work.top + 24;
+            x = work.right - windowWidth - DpiScale(24);
+            y = work.top + DpiScale(24);
         }
     }
 
     gMain = CreateWindowExW(
         WS_EX_LAYERED | WS_EX_TOOLWINDOW, MAIN_CLASS,
         L"Graphic EQ \u2014 Sa\u00edda Padr\u00e3o", WS_POPUP,
-        x, y, width, height, nullptr, nullptr, hInst, nullptr);
+        x, y, windowWidth, windowHeight, nullptr, nullptr, hInst, nullptr);
     if (!gMain) {
         OptionsCleanup();
         if (smallIcon) DestroyIcon(smallIcon);
         if (bigIcon) DestroyIcon(bigIcon);
-        CoUninitialize();
+        if (comInitialized) CoUninitialize();
+        CloseHandle(single);
         return 1;
     }
 
@@ -146,7 +171,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
     OptionsCleanup();
     if (smallIcon) DestroyIcon(smallIcon);
     if (bigIcon) DestroyIcon(bigIcon);
-    CoUninitialize();
+    if (comInitialized) CoUninitialize();
     if (single) CloseHandle(single);
     return static_cast<int>(msg.wParam);
 }

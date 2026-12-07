@@ -3,6 +3,7 @@
 #   make          build release -> output/GraphicEQ.exe
 #   make release  idem (release é o padrão; -O2, NDEBUG, sem símbolos)
 #   make test     compila e roda o teste de DSP no host (g++)
+#   make dist     empacota output/GraphicEQ-<versão>-win64-portable.zip
 #   make clean    apaga build/ e output/
 #
 # -static é OBRIGATÓRIO: sem ele o .exe depende de libstdc++-6.dll,
@@ -24,7 +25,7 @@ OUT  := output/GraphicEQ.exe
 VER  := $(shell cat version.txt)
 comma := ,
 
-.PHONY: all release clean test check-version
+.PHONY: all release clean test check-version dist
 
 all: check-version $(OUT)
 release: all
@@ -41,12 +42,14 @@ check-version:
 	  { echo "erro: version.txt ($(VER)) diverge do FileVersion em src/res/app.rc"; exit 1; }
 	@grep -q 'ProductVersion", "$(VER)"' src/res/app.rc || \
 	  { echo "erro: version.txt ($(VER)) diverge do ProductVersion em src/res/app.rc"; exit 1; }
+	@grep -q 'name="GraphicEQ" version="$(VER).0"' src/res/app.manifest || \
+	  { echo "erro: version.txt ($(VER)) diverge do app.manifest"; exit 1; }
 
 build/%.o: src/%.cpp Makefile
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-$(RES): src/res/app.rc src/res/app.ico src/res/resource.h Makefile | build
+$(RES): src/res/app.rc src/res/app.ico src/res/app.manifest src/res/resource.h Makefile | build
 	$(RC) $(RCFLAGS) -O coff -o $@ src/res/app.rc
 
 $(OUT): $(OBJS) $(RES) Makefile | output
@@ -58,9 +61,12 @@ build output:
 test: check-version
 	@mkdir -p build
 	g++ -std=c++17 -O2 -Wall -Wextra -I src \
-	  tests/dsp_test.cpp src/dsp/fft.cpp src/dsp/band_plan.cpp \
-	  src/dsp/spectrum.cpp -o build/dsp_test
+	  tests/dsp_test.cpp src/dsp/envelope.cpp src/dsp/fft.cpp \
+	  src/dsp/band_plan.cpp src/dsp/spectrum.cpp -o build/dsp_test
 	./build/dsp_test
+
+dist: release
+	python3 tools/make_dist.py
 
 -include $(DEPS)
 

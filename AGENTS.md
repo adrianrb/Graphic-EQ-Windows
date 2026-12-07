@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Native Windows port of `../graph-eq` at **v1.1.0**: C++17 + Win32 + GDI + WASAPI
+- Native Windows port of `../graph-eq` at **v1.2.0**: C++17 + Win32 + GDI + WASAPI
   loopback, cross-compiled with MinGW-w64 to one portable `.exe`.
 - This is a **visualizer, not an audio-processing equalizer**. It only reads the default
   output via WASAPI loopback and must never modify or render audio.
@@ -17,6 +17,7 @@
 make release         # release -> output/GraphicEQ.exe (-O2 -DNDEBUG, -s)
 make                 # alias para release
 make test            # compila e roda o teste de DSP no host (g++)
+make dist            # zip portátil em output/GraphicEQ-<versão>-win64-portable.zip
 make clean           # apaga build/ e output/
 ```
 
@@ -26,7 +27,9 @@ make clean           # apaga build/ e output/
   `libgcc_s_seh-1.dll`, and `libwinpthread-1.dll`, absent on stock Windows. Verify with:
   `x86_64-w64-mingw32-objdump -p output/GraphicEQ.exe | grep "DLL Name"` — system DLLs only.
 - `make test` has no Win32 dependency; it validates FFT, band mapping, dB normalization,
-  silence decay, and labels. Manual GUI/WASAPI smoke testing must be done on Windows.
+  silence decay, labels, envelope timing, multiple sample rates, and backlog handling.
+  Manual GUI/WASAPI smoke testing must be done on Windows.
+- `make dist` requires Python 3 (standard library only) and the release `.exe`.
 - `build/`, `output/`, `*.ini`, and test captures are ignored.
 
 ## Layout
@@ -41,14 +44,17 @@ src/audio/capture.{h,cpp}        WASAPI loopback -> amostras mono
 src/dsp/fft.{h,cpp}              FFT radix-2 in-place
 src/dsp/band_plan.{h,cpp}        3–19 bandas log, 25 Hz–16 kHz, rótulos
 src/dsp/spectrum.{h,cpp}         janela Hann, hop de 10 ms, escala dB/tilt
+src/dsp/envelope.{h,cpp}         ataque/queda/pico (puro, testável no host)
 src/gfx/render.{h,cpp}           painel GDI, paleta de LEDs, DIB + layered alpha
 src/ui/main_window.{h,cpp}       timer de áudio, suavização, arrasto, comandos
 src/ui/options_window.{h,cpp}    janela de opções (controles criados em código)
 src/ui/menu.{h,cpp}              menu de contexto
 src/ui/tray.{h,cpp}              ícone da bandeja
-src/res/                         app.ico, app.rc, resource.h
+src/res/                         app.ico, app.rc, app.manifest, resource.h
 tests/dsp_test.cpp               teste de host do DSP
 tools/make_icon.py               gerador do ícone (Pillow; não faz parte do build)
+tools/make_dist.py               empacotador do zip portátil (Python padrão)
+docs/SMOKE_TEST.md               roteiro manual de GUI/WASAPI/DPI
 ```
 
 ## DSP / UI invariants (do not drift from graph-eq)
@@ -59,7 +65,8 @@ tools/make_icon.py               gerador do ícone (Pillow; não faz parte do bu
   Magnitude `4*hypot(re,im)/N`; pico por banda; `20*log10(pico)`; tilt de
   `+2.5 dB/oitava` relativo a 1 kHz; normalização `-72..-6 dB`.
 - Níveis exibidos: ataque `35 ms`, queda `100 ms`, `dt` real do timer; pico com hold de
-  `350 ms` e queda de `0.55/s`. Abaixo de `0.002` o nível zera.
+  `350 ms` e queda de `0.55/s`. Abaixo de `0.002` o nível zera. A lógica fica em
+  `src/dsp/envelope.{h,cpp}` e é coberta por `make test`.
 - Sensibilidade `0..100` mapeia ganho `0.45..1.55` (`sensitivity/100*1.1+0.45`) no nível
   normalizado, depois do DSP.
 - Tema semáforo: verde `<60%`, amarelo `<85%`, laranja `<90%`, vermelho `>=90%`; pico
@@ -67,8 +74,13 @@ tools/make_icon.py               gerador do ícone (Pillow; não faz parte do bu
   `0.5` no topo.
 - Sem áudio: `gRaw` zera depois de ~300 ms sem quadro; status vira `SEM ÁUDIO` após
   ~1500 ms. `SEM CAPTURA` quando o dispositivo/loopback falha.
-- `AudioCapture::Poll` mistura todos os canais para mono, aceita float32/int16/int24/int32
-  e reabre o dispositivo a cada ~1 s enquanto `ready == false`.
+- `AudioCapture::Poll` escolhe, por amostra, o canal de maior valor absoluto (preservando
+  o sinal) e aceita float32/int16/int24/int32. Um estéreo fora de fase (`L = -R`) não vira
+  silêncio. Enquanto `ready == false`, reabre o dispositivo a cada ~1 s.
+- A cada ~1 s o app compara o ID do endpoint padrão; se o usuário trocar a saída no
+  Windows, `Shutdown` + retry reabrem o loopback no dispositivo novo.
+- Larguras persistidas (`W` no `.ini`, `MIN_WIDTH`, `MAX_WIDTH`) são lógicas, em unidades
+  de 96 dpi. `DpiScale` converte para pixels físicos na criação/redimensionamento.
 
 ## Windows/GDI gotchas
 
@@ -94,7 +106,11 @@ tools/make_icon.py               gerador do ícone (Pillow; não faz parte do bu
   do painel ou usar essa cor em conteúdo, atualize a pós-produção de alpha.
 - LEDs e pico precisam ser desenhados com `NULL_PEN`; a caneta padrão do DC deixa um
   contorno preto de 1 px (alpha 1) que vira furo transparente mesmo com opacidade 100%.
-  Em opacidade 0 o fundo e os cantos pretos usam alpha 0; só conteúdo fica visível.
+  O fundo usa no mínimo alpha 1, inclusive em 0%: o painel continua arrastável e só os
+  LEDs/texto ficam visíveis (na prática, o fundo some).
+- O manifesto `src/res/app.manifest` (RT_MANIFEST 1) pede comctl32 v6, PerMonitorV2 e
+  long paths. A largura lógica é convertida com `MulDiv` por `DpiScale`; o painel trata
+  `WM_DPICHANGED` para atualizar `gDpi`. Não remova o manifesto nem o `InitDpi`.
 - `WM_ERASEBKGND` retorna 1; use `InvalidateRect` e redesenhe o DIB inteiro. Não pinte
   apenas regiões, ou o layered surface fica inconsistente.
 - Arrastar é manual (cliente inteiro); não há barra de título. Duplo clique abre opções,
@@ -104,7 +120,8 @@ tools/make_icon.py               gerador do ícone (Pillow; não faz parte do bu
 
 - `version.txt` é a fonte da verdade (`X.Y.Z`). `src/app/version.h` (`APP_VERSION`) e
   `src/res/app.rc` (`FILEVERSION`, `PRODUCTVERSION`, `FileVersion`, `ProductVersion`)
-  devem ser bumpados juntos; o Makefile falha se divergirem.
+  devem ser bumpados juntos; o Makefile falha se divergirem. O `app.manifest` também
+  carrega a versão do assembly e deve acompanhar o bump.
 - Não commite `build/`, `output/`, binários gerados, `GraphicEQ.ini` ou capturas locais.
 - O checkout usa `core.filemode=false` e `ignorecase=true` por estar em DrvFs.
 

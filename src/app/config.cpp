@@ -92,10 +92,8 @@ void SaveIni() {
     if (gMain && GetWindowRect(gMain, &rc)) {
         wr(L"X", rc.left);
         wr(L"Y", rc.top);
-        wr(L"W", rc.right - rc.left);
-    } else {
-        wr(L"W", gState.width);
     }
+    wr(L"W", gState.width);
 
     wr(L"Bands", gState.bands);
     wr(L"Sensitivity", gState.sensitivity);
@@ -107,23 +105,28 @@ void SaveIni() {
     wr(L"Startup", gState.startup ? 1 : 0);
 }
 
-void SetStartup(bool on) {
+bool SetStartup(bool on) {
     HKEY key = nullptr;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, RUN_KEY, 0, nullptr, 0,
                         KEY_SET_VALUE, nullptr, &key, nullptr) !=
         ERROR_SUCCESS) {
-        return;
+        return false;
     }
 
+    bool ok = false;
     if (on) {
         wchar_t exe[MAX_PATH] = {};
         GetModuleFileNameW(nullptr, exe, MAX_PATH);
         const std::wstring cmd = L"\"" + std::wstring(exe) + L"\"";
-        RegSetValueExW(key, RUN_VALUE, 0, REG_SZ,
-                       reinterpret_cast<const BYTE*>(cmd.c_str()),
-                       static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t)));
+        ok = RegSetValueExW(
+                 key, RUN_VALUE, 0, REG_SZ,
+                 reinterpret_cast<const BYTE*>(cmd.c_str()),
+                 static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t))) ==
+             ERROR_SUCCESS;
     } else {
-        RegDeleteValueW(key, RUN_VALUE);
+        const LSTATUS status = RegDeleteValueW(key, RUN_VALUE);
+        ok = status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND;
     }
     RegCloseKey(key);
+    return ok;
 }

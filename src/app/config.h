@@ -14,4 +14,4 @@ extern IniWindow gIniWindow;
 void ConfigInit();          // descobre o caminho do GraphicEQ.ini
 void LoadIni();             // aplica o .ini no estado global
 void SaveIni();             // grava o estado global no .ini
-void SetStartup(bool on);   // cria/remove HKCU\...\Run
+bool SetStartup(bool on);   // cria/remove HKCU\...\Run; false em erro
