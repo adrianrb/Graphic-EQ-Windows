@@ -61,6 +61,89 @@ Versão atual: **1.3.0**.
   `GraphicEQ.ini` ao lado do `.exe`.
 - Um único `.exe` estático: sem DLLs de runtime do MinGW, rede ou telemetria.
 
+## Janela do equalizador (equalizador gráfico de 15 bandas)
+
+Ao clicar no botão **EQ** no canto superior esquerdo do painel principal (ou
+selecionar **Equalizer** no menu de contexto), a janela do equalizador é
+aberta. Esta janela possui um equalizador gráfico de 15 bandas com os
+seguintes controles:
+
+### Sliders de banda (um por faixa frequencial)
+
+- De 3 a 19 bandas são suportadas; o v1.3.0 usa **15 bandas** por padrão,
+  distribuídas logaritmicamente entre **25 Hz e 16 kHz**.
+- Cada banda possui um slider vertical com um thumb arrastável que ajusta o ganho
+  de -12 dB (para baixo) a +12 dB (para cima). Zero dB está no centro.
+- **Arrastar o thumb** para cima ou para baixo ajusta o ganho em tempo real.
+- **Clique direto na track do slider** define o ganho naquela posição.
+- **Roda do mouse** sobre uma banda: rota o ganho em passos de 0,5 dB.
+- **Duplo clique** sobre uma banda: redefine essa banda para 0 dB instantaneamente.
+- **Shift+duplo clique** ou **duplo clique rápido**: também zera a banda em 0 dB.
+- O layout visual mostra a etiqueta de frequência de cada banda (do band plan)
+  e o valor atual de ganho exibido abaixo do slider.
+
+### Seleção de dispositivos
+
+- **Clique direito na área "Entrada" (à esquerda da janela)**: abre um menu de
+  dispositivos listando todos os dispositivos de captura disponíveis. Selecione
+  `CABLE Input` (ou outro microfone/line-in) para capturar áudio para processamento
+  do EQ.
+- **Clique direito na área "Saída" (à direita da janela)**: abre um menu de
+  dispositivos listando todos os dispositivos de renderização disponíveis. Selecione
+  a saída física (café-fone, speakers, etc.) onde o áudio processado será
+  reproduzido.
+- Se o **VB-Cable não for detectado**, ativar o EQ mostra um diálogo informativo
+  com instruções para instalar o VB-Cable, definir `CABLE Input` como saída
+  padrão do Windows e escolher `CABLE Output` como dispositivo de entrada do EQ.
+- As escolhas de dispositivo são salvas no `GraphicEQ.ini` e persistem entre sessões.
+
+### Toggle EQ ON/OFF
+
+- Botão **topo (EQ ON/OFF)**: engaja ou desengaja todo o equalizador de 15 bandas.
+- Quando **EQ está LIGADO**: o app captura o `CABLE Output`, aplica todos os 15
+  filtros biquad com os ganhos atuais dos sliders e reproduz o sinal processado
+  no dispositivo físico selecionado. O painel principal muda para mostrar o sinal
+  pós-EQ.
+- Quando **EQ está DESLIGADO**: o app retorna ao modo loopback padrão; o painel
+  principal mostra a saída padrão não processada. Todas as posições dos sliders
+  são preservadas para recall instantâneo quando reativado.
+- O botão alterna o estado persistente (salvo no `GraphicEQ.ini`).
+
+### Botão FLAT
+
+- **Botão inferior (FLAT)**: redefine **todas as 15 bandas para 0 dB** simultaneamente.
+- Após pressionar FLAT, a configuração é salva no `GraphicEQ.ini` e o display
+  atualiza imediatamente.
+- Útil para retornar rapidamente à resposta neutra após experimentar ganhos
+  extremos.
+
+### Indicador de clip
+
+- LED **vermelho** no canto superior direito da janela do equalizador.
+- Ilumina (e "trava" por ~1 s) quando o ganho de alguma banda causa clipping
+  (a saída excede 0 dBFS).
+- O "trava" mantém o texto "CLIP" visível por aproximadamente 1 segundo após o
+  evento de clipping cessar, depois desaparece.
+- Ajuda a identificar se algum slider está configurado muito alto para o material
+  atual.
+
+### Barra de status
+
+- Texto no centro superior mostra o estado atual: taxas de amostra (capture vs
+  render), se o EQ está ativado, nomes dos dispositivos e qualquer mensagem de
+  erro (ex.: "VB-Cable não encontrada").
+
+### Suporte de teclado
+
+- Após clicar em uma banda para focá-la, as **setas** ajustam o ganho em **0,1 dB**,
+  **Shift+setas** ajustam em **1 dB**.
+- **Home/End** definem a banda focada para +12 dB / -12 dB.
+- **Esc** fecha a janela do equalizador e retorna ao painel principal.
+
+Todos os ganhos dos sliders, seleções de dispositivos, estado EQ ON/OFF e
+histórico FLAT são persistidos no `GraphicEQ.ini` ao lado do executável e
+restaurados na próxima inicialização.
+
 ## Importante
 
 Este programa é **visualizador por padrão**. Ele apenas lê a saída padrão do

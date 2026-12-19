@@ -62,6 +62,85 @@ Current version: **1.3.0**.
   next to the `.exe`.
 - One static `.exe`: no MinGW runtime DLLs, no network, no telemetry.
 
+## Equalizer window (15-band graphic EQ)
+
+When you click the **EQ button** at the top-left of the main panel (or select
+**Equalizer** from the context menu), the equalizer window opens. This window
+features a 15-band graphic equalizer with the following controls:
+
+### Band sliders (one per frequency band)
+
+- **3 to 19 bands** are supported; v1.3.0 defaults to **15 bands** logarithmically
+  spaced between **25 Hz and 16 kHz**.
+- Each band has a vertical slider with a draggable thumb that adjusts gain from
+  **-12 dB** (down) to **+12 dB** (up). Zero dB is centered.
+- **Drag the thumb** up or down to increase or decrease gain in real time.
+- **Click directly on the slider track** to set the gain at that position.
+- **Mouse wheel** over a band: rotates gain up/down in **0.5 dB** steps.
+- **Double-click** on a band: resets that band to **0 dB** instantly.
+- **Shift+double-click** or **rapid double-click**: also resets the band to 0 dB.
+- The visual layout shows each band's frequency label (from the band plan) and
+  the current gain value displayed below the slider.
+
+### Device selection
+
+- **Right-click the "Entrada" (Input) area** on the left side of the window: opens
+  a device menu listing all available capture devices. Select `CABLE Input` (or
+  another microphone/line-in) to capture audio for EQ processing.
+- **Right-click the "Saída" (Output) area** on the right side: opens a device
+  menu listing all available rendering devices. Select the physical output
+  (speakers, headphones, etc.) where the processed audio will be played.
+- If **VB-Cable is not detected**, enabling the EQ shows an informational dialog
+  with instructions to install VB-Cable, set `CABLE Input` as Windows default
+  output, and choose `CABLE Output` as the EQ input device.
+- Device choices are saved in `GraphicEQ.ini` and persist between sessions.
+
+### EQ ON/OFF toggle
+
+- **Top button (EQ ON/OFF)**: engages or disengages the entire 15-band equalizer
+  processing.
+- When **EQ is ON**: the app captures `CABLE Output`, applies all 15 biquad filters
+  with the current slider gains, and renders the processed signal to the selected
+  physical output device. The main panel display switches to show the post-EQ
+  signal.
+- When **EQ is OFF**: the app reverts to default-loopback mode; the main panel
+  shows the unprocessed standard output. All slider positions are preserved for
+  instant recall when re-enabling.
+- The button toggles state persistently (saved in `GraphicEQ.ini`).
+
+### FLAT button
+
+- **Bottom button (FLAT)**: resets **all 15 band gains to 0 dB** simultaneously.
+- After pressing FLAT, the setting is saved to `GraphicEQ.ini` and the display
+  updates immediately.
+- Useful for quickly returning to a neutral response after experimenting with
+  extreme gains.
+
+### Clip indicator
+
+- **Red LED** at the top-right of the equalizer window.
+- Illuminates (and latches for ~1 s) when any band's gain causes clipping
+  (output exceeds 0 dBFS).
+- The latch holds the "CLIP" text visible for approximately 1 second after the
+  clipping event stops, then fades.
+- Helps identify if any slider is set too high for the current material.
+
+### Status bar
+
+- Top-center text shows current state: sample rates (capture vs render), whether
+  EQ is enabled, device names, and any error messages (e.g., "VB-Cable not found").
+
+### Keyboard support
+
+- After clicking a band to focus it, **arrow keys** nudge the gain by **0.1 dB**,
+  **Shift+arrow keys** nudge by **1 dB**.
+- **Home/End** keys can reset focused band to +12 dB / -12 dB.
+- **Esc** closes the equalizer window and returns to the main panel.
+
+All slider gains, device selections, EQ ON/OFF state, and FLAT history are
+persisted in `GraphicEQ.ini` next to the executable, and restored on the next
+startup.
+
 ## Important
 
 By default this program is a **visualizer**. It only reads the default Windows
