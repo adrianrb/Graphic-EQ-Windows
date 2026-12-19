@@ -2,7 +2,7 @@
 #
 #   make          build release -> output/GraphicEQ.exe
 #   make release  idem (release é o padrão; -O2, NDEBUG, sem símbolos)
-#   make test     compila e roda o teste de DSP no host (g++)
+#   make test     compila e roda os testes de host (g++)
 #   make dist     empacota output/GraphicEQ-<versão>-win64-portable.zip
 #   make clean    apaga build/ e output/
 #
@@ -64,6 +64,18 @@ test: check-version
 	  tests/dsp_test.cpp src/dsp/envelope.cpp src/dsp/fft.cpp \
 	  src/dsp/band_plan.cpp src/dsp/spectrum.cpp -o build/dsp_test
 	./build/dsp_test
+	g++ -std=c++17 -O2 -Wall -Wextra -I src \
+	  tests/equalizer_test.cpp src/dsp/equalizer.cpp \
+	  src/dsp/band_plan.cpp -o build/equalizer_test
+	./build/equalizer_test
+	g++ -std=c++17 -O2 -Wall -Wextra -I src \
+	  tests/sample_convert_test.cpp src/audio/sample_convert.cpp \
+	  -o build/sample_convert_test
+	./build/sample_convert_test
+	g++ -std=c++17 -O2 -Wall -Wextra -I src \
+	  tests/drift_resampler_test.cpp src/audio/drift_resampler.cpp \
+	  -o build/drift_resampler_test
+	./build/drift_resampler_test
 
 dist: release
 	python3 tools/make_dist.py

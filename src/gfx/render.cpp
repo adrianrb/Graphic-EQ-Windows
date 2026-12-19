@@ -213,6 +213,16 @@ HBRUSH PanelBrush() {
     return gPanelBrush;
 }
 
+RECT EqButtonRect(int width) {
+    const float scale = std::clamp(width / static_cast<float>(DEFAULT_WIDTH),
+                                   0.5f, 2.2f);
+    const int pad = std::max(6, static_cast<int>(std::lround(8 * scale)));
+    const int bw = std::max(28, static_cast<int>(std::lround(30 * scale)));
+    const int bh = std::max(15, static_cast<int>(std::lround(17 * scale)));
+    RECT r = { pad, pad, pad + bw, pad + bh };
+    return r;
+}
+
 const std::vector<float>& CentersFor(int bands) {
     if (gCentersBands != bands) {
         gCenters = dsp::BandPlan::centers(bands);
@@ -298,21 +308,39 @@ void DrawPanel(HDC hdc, int width, int height) {
     EnsureFonts(width);
     SetBkMode(hdc, TRANSPARENT);
 
+    // Botão que abre a tela do equalizador.
+    RECT eqBtn = EqButtonRect(width);
+    HBRUSH eqBrush = CreateSolidBrush(
+        gState.eqEnabled ? borderColor : RGB(10, 34, 40));
+    HPEN eqPen = CreatePen(PS_SOLID, 1, borderColor);
+    HGDIOBJ eqOldBrush = SelectObject(hdc, eqBrush);
+    HGDIOBJ eqOldPen = SelectObject(hdc, eqPen);
+    RoundRect(hdc, eqBtn.left, eqBtn.top, eqBtn.right, eqBtn.bottom,
+              eqBtn.bottom - eqBtn.top, eqBtn.bottom - eqBtn.top);
+    SelectObject(hdc, eqOldBrush);
+    SelectObject(hdc, eqOldPen);
+    DeleteObject(eqBrush);
+    DeleteObject(eqPen);
+    SelectObject(hdc, gLabelFont);
+    SetTextColor(hdc, gState.eqEnabled ? kPanelColor : kTextHeader);
+    DrawTextW(hdc, L"EQ", -1, &eqBtn,
+              DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+
     HGDIOBJ oldFont = SelectObject(hdc, gHeaderFont);
     SetTextColor(hdc, kTextHeader);
     const std::wstring header =
         L"EQUALIZADOR \u00b7 " + std::to_wstring(gState.bands) + L" FAIXAS";
-    TextOutW(hdc, pad + static_cast<int>(std::lround(2 * scale)), pad,
+    TextOutW(hdc, eqBtn.right + static_cast<int>(std::lround(8 * scale)), pad,
              header.c_str(), static_cast<int>(header.size()));
 
     const ULONGLONG now = GetTickCount64();
     const wchar_t* status = L"\u00c1UDIO ATIVO";
     COLORREF statusColor = kTextStatus;
     if (!gCaptureReady) {
-        status = L"SEM CAPTURA";
+        status = L"NO CAPTURE";
         statusColor = kTextIdle;
     } else if (gLastAudioMs == 0 || now - gLastAudioMs > 1500) {
-        status = L"SEM \u00c1UDIO";
+        status = L"NO AUDIO";
         statusColor = kTextIdle;
     }
     SetTextColor(hdc, statusColor);
@@ -482,6 +510,15 @@ void RequestRepaint() {
 
 void InvalidatePalette() {
     DeletePalette();
+}
+
+bool IsEqButtonAt(int x, int y) {
+    if (gDibW <= 0) {
+        return false;
+    }
+    RECT r = EqButtonRect(gDibW);
+    POINT p = { x, y };
+    return PtInRect(&r, p) != 0;
 }
 
 void FreeRender() {

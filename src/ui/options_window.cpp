@@ -81,9 +81,9 @@ void CreateControls(HWND h) {
         return c;
     };
 
-    mk(L"STATIC", L"An\u00e1lise", SS_LEFT, 12, 10, 200, 18, 0);
+    mk(L"STATIC", L"Analysis", SS_LEFT, 12, 10, 200, 18, 0);
 
-    mk(L"STATIC", L"Faixas (3\u201319): 15", SS_LEFT,
+    mk(L"STATIC", L"Bands (3\u201319): 15", SS_LEFT,
        12, 32, 300, 18, IDC_LBL_BANDS);
     HWND bands = mk(TRACKBAR_CLASSW, L"",
                     TBS_HORZ | TBS_AUTOTICKS, 12, 52, 488, 32,
@@ -91,7 +91,7 @@ void CreateControls(HWND h) {
     SendMessageW(bands, TBM_SETRANGE, TRUE, MAKELPARAM(3, 19));
     SendMessageW(bands, TBM_SETTICFREQ, 1, 0);
 
-    mk(L"STATIC", L"Sensibilidade: 50%", SS_LEFT,
+    mk(L"STATIC", L"Sensitivity: 50%", SS_LEFT,
        12, 90, 300, 18, IDC_LBL_SENS);
     HWND sens = mk(TRACKBAR_CLASSW, L"",
                    TBS_HORZ | TBS_AUTOTICKS, 12, 110, 488, 32,
@@ -99,9 +99,9 @@ void CreateControls(HWND h) {
     SendMessageW(sens, TBM_SETRANGE, TRUE, MAKELPARAM(0, 100));
     SendMessageW(sens, TBM_SETTICFREQ, 10, 0);
 
-    mk(L"STATIC", L"Apar\u00eancia", SS_LEFT, 12, 150, 200, 18, 0);
+    mk(L"STATIC", L"Appearance", SS_LEFT, 12, 150, 200, 18, 0);
 
-    mk(L"STATIC", L"Largura do painel: 520 px", SS_LEFT,
+    mk(L"STATIC", L"Panel width: 520 px", SS_LEFT,
        12, 172, 340, 18, IDC_LBL_WIDTH);
     HWND width = mk(TRACKBAR_CLASSW, L"",
                     TBS_HORZ | TBS_AUTOTICKS, 12, 192, 488, 32,
@@ -110,7 +110,7 @@ void CreateControls(HWND h) {
                  MAKELPARAM(MIN_WIDTH, MaxPanelWidth()));
     SendMessageW(width, TBM_SETTICFREQ, 100, 0);
 
-    mk(L"STATIC", L"Opacidade do painel: 85%", SS_LEFT,
+    mk(L"STATIC", L"Panel opacity: 85%", SS_LEFT,
        12, 230, 340, 18, IDC_LBL_OPACITY);
     HWND opacity = mk(TRACKBAR_CLASSW, L"",
                       TBS_HORZ | TBS_AUTOTICKS, 12, 250, 488, 32,
@@ -118,27 +118,27 @@ void CreateControls(HWND h) {
     SendMessageW(opacity, TBM_SETRANGE, TRUE, MAKELPARAM(0, 100));
     SendMessageW(opacity, TBM_SETTICFREQ, 10, 0);
 
-    mk(L"BUTTON", L"Tema sem\u00e1foro (verde/amarelo/laranja/vermelho)",
+    mk(L"BUTTON", L"Traffic-light theme (green/yellow/orange/red)",
        BS_AUTOCHECKBOX, 12, 292, 420, 20, IDC_CHK_TRAFFIC);
     mk(L"BUTTON", L"Escolher cor dos LEDs...", BS_PUSHBUTTON,
        12, 320, 200, 28, IDC_BTN_COLOR);
     mk(L"STATIC", L"", WS_BORDER | SS_NOTIFY,
        224, 320, 56, 28, IDC_SWATCH);
 
-    mk(L"BUTTON", L"Exibir pico (hold de 350 ms)", BS_AUTOCHECKBOX,
+    mk(L"BUTTON", L"Show peak hold (350 ms)", BS_AUTOCHECKBOX,
        12, 354, 300, 20, IDC_CHK_PEAK);
-    mk(L"BUTTON", L"Sempre vis\u00edvel", BS_AUTOCHECKBOX,
+    mk(L"BUTTON", L"Always on top", BS_AUTOCHECKBOX,
        12, 382, 220, 20, IDC_CHK_TOPMOST);
-    mk(L"BUTTON", L"Iniciar com o Windows", BS_AUTOCHECKBOX,
+    mk(L"BUTTON", L"Start with Windows", BS_AUTOCHECKBOX,
        250, 382, 240, 20, IDC_CHK_STARTUP);
 
-    mk(L"BUTTON", L"Salvar", BS_PUSHBUTTON,
+    mk(L"BUTTON", L"Save", BS_PUSHBUTTON,
        12, 418, 90, 28, IDC_BTN_SAVE);
     mk(L"BUTTON", L"Fechar", BS_PUSHBUTTON,
        112, 418, 90, 28, IDC_BTN_CLOSE);
     mk(L"STATIC",
        L"Arraste o painel com o bot\u00e3o esquerdo.\n"
-       L"Clique com o direito para o menu.",
+       L"Right-click the panel for the menu.",
        SS_LEFT, 230, 414, 258, 34, 0);
 
     SyncOptions();
@@ -179,12 +179,12 @@ void SyncOptions() {
         return;
     }
 
-    SetLabel(gOpts, IDC_LBL_BANDS, L"Faixas (3\u201319): %d", gState.bands);
-    SetLabel(gOpts, IDC_LBL_SENS, L"Sensibilidade: %d%%",
+    SetLabel(gOpts, IDC_LBL_BANDS, L"Bands (3\u201319): %d", gState.bands);
+    SetLabel(gOpts, IDC_LBL_SENS, L"Sensitivity: %d%%",
              gState.sensitivity);
-    SetLabel(gOpts, IDC_LBL_WIDTH, L"Largura do painel: %d px",
+    SetLabel(gOpts, IDC_LBL_WIDTH, L"Panel width: %d px",
              DpiScale(gState.width));
-    SetLabel(gOpts, IDC_LBL_OPACITY, L"Opacidade do painel: %d%%",
+    SetLabel(gOpts, IDC_LBL_OPACITY, L"Panel opacity: %d%%",
              gState.opacity);
 
     SendMessageW(GetDlgItem(gOpts, IDC_SLIDER_BANDS), TBM_SETPOS, TRUE,
@@ -212,7 +212,7 @@ void ShowOptions() {
         RECT rc = { 0, 0, DpiScale(OPT_CW), DpiScale(OPT_CH) };
         AdjustWindowRect(&rc, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU, FALSE);
         gOpts = CreateWindowExW(
-            0, OPT_CLASS, L"Op\u00e7\u00f5es...",
+            0, OPT_CLASS, L"Options...",
             WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
             CW_USEDEFAULT, CW_USEDEFAULT,
             rc.right - rc.left, rc.bottom - rc.top,
@@ -285,8 +285,7 @@ LRESULT CALLBACK OptionsProc(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
                                    gState.startup ? BST_CHECKED
                                                   : BST_UNCHECKED);
                     MessageBoxW(h,
-                                L"N\u00e3o foi poss\u00edvel alterar a "
-                                L"inicializa\u00e7\u00e3o autom\u00e1tica.",
+                                L"Could not change automatic startup.",
                                 APP_NAME, MB_OK | MB_ICONWARNING);
                 }
                 SaveIni();
@@ -302,7 +301,7 @@ LRESULT CALLBACK OptionsProc(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
                 break;
             case IDC_BTN_SAVE:
                 SaveIni();
-                SetWindowTextW(GetDlgItem(h, IDC_BTN_SAVE), L"Salvo!");
+                SetWindowTextW(GetDlgItem(h, IDC_BTN_SAVE), L"Saved!");
                 SetTimer(h, IDC_SAVE_FEEDBACK, 1200, nullptr);
                 break;
             case IDC_BTN_CLOSE:
@@ -330,18 +329,18 @@ LRESULT CALLBACK OptionsProc(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
             break;
         case IDC_SLIDER_SENS:
             gState.sensitivity = std::clamp(pos, 0, 100);
-            SetLabel(h, IDC_LBL_SENS, L"Sensibilidade: %d%%",
+            SetLabel(h, IDC_LBL_SENS, L"Sensitivity: %d%%",
                      gState.sensitivity);
             RequestRepaint();
             break;
         case IDC_SLIDER_WIDTH:
             ApplyWidth(pos);
-            SetLabel(h, IDC_LBL_WIDTH, L"Largura do painel: %d px",
+            SetLabel(h, IDC_LBL_WIDTH, L"Panel width: %d px",
                      DpiScale(gState.width));
             break;
         case IDC_SLIDER_OPACITY:
             gState.opacity = std::clamp(pos, 0, 100);
-            SetLabel(h, IDC_LBL_OPACITY, L"Opacidade do painel: %d%%",
+            SetLabel(h, IDC_LBL_OPACITY, L"Panel opacity: %d%%",
                      gState.opacity);
             RequestRepaint();
             break;
@@ -357,7 +356,7 @@ LRESULT CALLBACK OptionsProc(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
 
     case WM_TIMER:
         if (wParam == IDC_SAVE_FEEDBACK) {
-            SetWindowTextW(GetDlgItem(h, IDC_BTN_SAVE), L"Salvar");
+            SetWindowTextW(GetDlgItem(h, IDC_BTN_SAVE), L"Save");
             KillTimer(h, IDC_SAVE_FEEDBACK);
         }
         return 0;

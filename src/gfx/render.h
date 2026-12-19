@@ -7,3 +7,6 @@ void RenderLayered();
 void RequestRepaint();
 void InvalidatePalette();
 void FreeRender();
+
+// Verdadeiro se o ponto (cliente, em pixels) está sobre o botão EQ do painel.
+bool IsEqButtonAt(int x, int y);

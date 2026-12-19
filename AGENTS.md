@@ -2,10 +2,12 @@
 
 ## Current state
 
-- Native Windows port of `../graph-eq` at **v1.2.0**: C++17 + Win32 + GDI + WASAPI
-  loopback, cross-compiled with MinGW-w64 to one portable `.exe`.
-- This is a **visualizer, not an audio-processing equalizer**. It only reads the default
-  output via WASAPI loopback and must never modify or render audio.
+- Native Windows port of `../graph-eq` at **v1.3.0**: C++17 + Win32 + GDI + WASAPI,
+  cross-compiled with MinGW-w64 to one portable `.exe`.
+- Default behavior is a **visualizer**: it only reads the default output via WASAPI
+  loopback and never modifies audio. v1.3.0 adds an optional global 15-band EQ
+  (`EqEnabled`), processed through a virtual cable (VB-Cable); when enabled it
+  captures `CABLE Output`, applies biquads and renders to the chosen physical output.
 - Android-only plumbing (MediaProjection, overlay permission, foreground service, boot
   receiver) is intentionally not ported. The Windows equivalents are a frameless topmost
   panel, tray icon/menu, `GraphicEQ.ini`, and `HKCU\...\Run`.
@@ -41,17 +43,27 @@ src/app/state.{h,cpp}            preferências, níveis e handles globais
 src/app/config.{h,cpp}           GraphicEQ.ini + autostart no registro
 src/app/version.h                APP_VERSION (sincronizado com version.txt)
 src/audio/capture.{h,cpp}        WASAPI loopback -> amostras mono
+src/audio/devices.{h,cpp}        enumeração/seleção de endpoints WASAPI
+src/audio/wasapi_stream.{h,cpp}  captura/render compartilhados por evento
+src/audio/engine.{h,cpp}         thread do EQ, fila, resampler, clip e tap
+src/audio/sample_convert.{h,cpp} PCM <-> float, up/downmix
+src/audio/drift_resampler.{h,cpp} interpolação cúbica com correção de drift
+src/dsp/equalizer.{h,cpp}        15 biquads peaking RBJ, suavização e headroom
 src/dsp/fft.{h,cpp}              FFT radix-2 in-place
 src/dsp/band_plan.{h,cpp}        3–19 bandas log, 25 Hz–16 kHz, rótulos
 src/dsp/spectrum.{h,cpp}         janela Hann, hop de 10 ms, escala dB/tilt
 src/dsp/envelope.{h,cpp}         ataque/queda/pico (puro, testável no host)
 src/gfx/render.{h,cpp}           painel GDI, paleta de LEDs, DIB + layered alpha
 src/ui/main_window.{h,cpp}       timer de áudio, suavização, arrasto, comandos
+src/ui/eq_window.{h,cpp}         tela do EQ (GDI, sliders, dispositivos, clip)
 src/ui/options_window.{h,cpp}    janela de opções (controles criados em código)
 src/ui/menu.{h,cpp}              menu de contexto
 src/ui/tray.{h,cpp}              ícone da bandeja
 src/res/                         app.ico, app.rc, app.manifest, resource.h
 tests/dsp_test.cpp               teste de host do DSP
+tests/equalizer_test.cpp         teste de host dos 15 biquads
+tests/sample_convert_test.cpp    teste de host da conversão PCM/float
+tests/drift_resampler_test.cpp   teste de host do resampler
 tools/make_icon.py               gerador do ícone (Pillow; não faz parte do build)
 tools/make_dist.py               empacotador do zip portátil (Python padrão)
 docs/SMOKE_TEST.md               roteiro manual de GUI/WASAPI/DPI
@@ -81,6 +93,25 @@ docs/SMOKE_TEST.md               roteiro manual de GUI/WASAPI/DPI
   Windows, `Shutdown` + retry reabrem o loopback no dispositivo novo.
 - Larguras persistidas (`W` no `.ini`, `MIN_WIDTH`, `MAX_WIDTH`) são lógicas, em unidades
   de 96 dpi. `DpiScale` converte para pixels físicos na criação/redimensionamento.
+
+## EQ engine invariants (v1.3.0)
+
+- `EqEnabled=0` by default: without the virtual cable the app must behave exactly like
+  the v1.2.0 visualizer.
+- Routing: Windows default output = `CABLE Input`; engine captures `CABLE Output`,
+  applies the EQ and renders to a physical output. The display consumes the mono tap
+  after the EQ while the engine is running; otherwise it falls back to `gAudio.Poll`.
+- 15 bands use the same log centers as the display (25 Hz–16 kHz). Gains are `-120`
+  (shown as −∞) to `+12 dB`. Filters are RBJ peaking biquads with 50 ms smoothing and
+  automatic preamp based on the largest positive gain.
+- One audio thread (`_beginthreadex`; the MinGW toolchain is win32-threads and has no
+  `std::thread`). Capture and render are event-driven WASAPI shared mode. A ~30 ms
+  queue absorbs jitter; the resampler ratio is trimmed by at most ±1% from queue fill.
+- Capture and render may have different rates; `DriftResampler` converts with cubic
+  interpolation and keeps its own pending buffer. No allocation in the render path.
+- Clip is latched for ~1 s in the engine and shown by the EQ window's LED.
+- `EqStart`/`EqStop` may be called from the UI thread; gains and enable state are
+  atomics. Starting the engine shuts down `gAudio`; stopping it re-inits `gAudio`.
 
 ## Windows/GDI gotchas
 

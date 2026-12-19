@@ -2,8 +2,13 @@
 #pragma once
 #include <windows.h>
 
+#include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
+
+// Bandas do equalizador (independentes das 3..19 bandas do display).
+inline constexpr int EQ_BANDS = 15;
 
 struct AppState {
     int bands = 15;                    // 3..19
@@ -15,6 +20,13 @@ struct AppState {
     bool showPeak = true;
     bool topmost = true;
     bool startup = false;
+
+    // Equalizador global (desligado por padrão: sem cabo, o app continua
+    // apenas como visualizador).
+    bool eqEnabled = false;
+    std::array<float, EQ_BANDS> eqGains{};
+    std::wstring eqInputId;   // endpoint de captura (CABLE Output)
+    std::wstring eqOutputId;  // endpoint de reprodução física
 };
 
 extern AppState gState;
@@ -31,6 +43,7 @@ extern ULONGLONG gLastTickMs;    // último tick do timer de áudio
 
 extern HWND gMain;
 extern HWND gOpts;
+extern HWND gEq;
 
 // DPI efetivo atual. Começa no monitor primário e é atualizado quando o painel
 // recebe WM_DPICHANGED. Os tamanhos persistidos (W, MIN_WIDTH, MAX_WIDTH) são

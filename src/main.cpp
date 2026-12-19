@@ -1,11 +1,10 @@
-// Graphic EQ — visualizador de espectro da saída padrão do Windows.
-// Win32 + GDI + WASAPI loopback, sem dependências externas.
+// Graphic EQ — visualizador de espectro e equalizador opcional de 15 bandas.
+// Win32 + GDI + WASAPI, sem dependências externas.
 //
 // Interação:
 //  - Arraste com o botão esquerdo para mover o painel.
-//  - Duplo clique abre as Opções; clique direito abre o menu.
-//  - Menu de tamanho, sempre visível, Sobre e Sair (Alt+F4).
-//  - Ícone na bandeja com o mesmo menu.
+//  - EQ button opens the equalizer window; double-click opens Options.
+//  - Clique direito abre o menu e o ícone da bandeja tem o mesmo menu.
 //  - Configuração em GraphicEQ.ini, ao lado do executável.
 
 #ifndef UNICODE
@@ -23,6 +22,7 @@
 #include "app/version.h"
 #include "audio/capture.h"
 #include "res/resource.h"
+#include "ui/eq_window.h"
 #include "ui/main_window.h"
 #include "ui/options_window.h"
 #include "ui/tray.h"
@@ -100,7 +100,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 
     const bool mainClassOk = RegisterMainWindowClass(hInst, bigIcon, smallIcon);
     const bool optClassOk = RegisterOptionsClass(hInst, bigIcon, smallIcon);
-    if (!mainClassOk || !optClassOk) {
+    const bool eqClassOk = RegisterEqWindowClass(hInst, bigIcon, smallIcon);
+    if (!mainClassOk || !optClassOk || !eqClassOk) {
         MessageBoxW(nullptr, L"Falha ao registrar as janelas do aplicativo.",
                     APP_NAME, MB_OK | MB_ICONERROR);
         OptionsCleanup();
@@ -153,6 +154,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 
     // Se falhar (sem dispositivo), o Poll tenta de novo a cada ~1 s.
     gAudio.Init();
+    EqInitEngine();
 
     ACCEL accel[1] = { { static_cast<BYTE>(FVIRTKEY | FALT), VK_F4,
                          IDM_EXIT } };
@@ -168,6 +170,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
     }
 
     if (hAccel) DestroyAcceleratorTable(hAccel);
+    EqShutdown();
     OptionsCleanup();
     if (smallIcon) DestroyIcon(smallIcon);
     if (bigIcon) DestroyIcon(bigIcon);

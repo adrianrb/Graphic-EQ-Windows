@@ -16,6 +16,7 @@ inline constexpr int SCALE_COUNT =
 // IDs de comando/controle
 enum {
     IDM_OPTIONS = 100,
+    IDM_EQ,
     IDM_ABOUT,
     IDM_EXIT,
     IDM_TOPMOST,
@@ -33,6 +34,7 @@ enum {
     IDC_SWATCH,
     IDC_BTN_SAVE,
     IDC_BTN_CLOSE,
+    IDC_BTN_EQ,
     IDC_LBL_BANDS,
     IDC_LBL_SENS,
     IDC_LBL_WIDTH,
@@ -40,9 +42,12 @@ enum {
 
     IDC_SAVE_FEEDBACK = 300,
     IDT_AUDIO = 1,
+    IDT_EQ_STATUS = 2,
 };
 
 // Janelas
 inline const wchar_t* const MAIN_CLASS = L"GraphicEQ";
 inline const wchar_t* const OPT_CLASS  = L"GraphicEQOptions";
+inline const wchar_t* const EQ_CLASS   = L"GraphicEQEqualizer";
 inline constexpr int OPT_CW = 520, OPT_CH = 460;
+inline constexpr int EQ_CW = 780, EQ_CH = 424;

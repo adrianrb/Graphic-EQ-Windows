@@ -1,155 +1,193 @@
 # Graphic EQ — Windows
 
-Visualizador de espectro da saída padrão do Windows, port nativo do
-[`graph-eq`](../graph-eq) Android para **C++17 + Win32 + GDI + WASAPI loopback**.
+[Português (pt-BR)](README.pt-BR.md)
 
-Versão atual: **1.2.0**.
+Windows default-output spectrum visualizer, a native port of
+[`graph-eq`](../graph-eq) (Android) to **C++17 + Win32 + GDI + WASAPI loopback**.
+Version 1.3.0 also adds an optional 15-band graphic equalizer with global
+processing through a virtual audio cable (VB-Cable).
 
-<img src="icon128x128.png" alt="Ícone do Graphic EQ" width="96">
+Current version: **1.3.0**.
 
-## Telas
+<img src="icon128x128.png" alt="Graphic EQ icon" width="96">
 
-**Painel principal** — espectro da saída padrão, 15 bandas e pico:
+## Screens
 
-<img src="docs/screenshots/main-window.png" alt="Painel principal do Graphic EQ" width="720">
+**Main panel** — default-output spectrum, 15 bands and peak hold:
 
-**Opções** — análise, aparência e comportamento:
+<img src="docs/screenshots/main-window.png" alt="Graphic EQ main panel" width="720">
 
-<img src="docs/screenshots/options.png" alt="Janela de opções do Graphic EQ" width="520">
+**Options** — analysis, appearance, and behavior:
 
-**Menu de contexto** — o mesmo menu abre pelo ícone da bandeja:
+<img src="docs/screenshots/options.png" alt="Graphic EQ options window" width="520">
 
-<img src="docs/screenshots/context-menu.png" alt="Menu de contexto do Graphic EQ" width="720">
+**Context menu** — the same menu is available from the tray icon:
 
-**Sobre** — versão e informações do projeto:
+<img src="docs/screenshots/context-menu.png" alt="Graphic EQ context menu" width="720">
 
-<img src="docs/screenshots/about.png" alt="Diálogo Sobre do Graphic EQ" width="400">
+**About** — version and project information:
 
-## O que faz
+<img src="docs/screenshots/about.png" alt="Graphic EQ About dialog" width="400">
 
-- Analisa o áudio que está tocando no dispositivo de saída padrão (loopback),
-  sem tocar ou modificar o som.
-- Acompanha a troca do dispositivo de saída padrão: se você mudar a saída no
-  Windows, a captura é reinicializada sozinha em cerca de 1 s.
-- FFT de 2048 amostras com janela Hann, recalculada a cada 10 ms.
-- 3 a 19 bandas logarítmicas entre 25 Hz e 16 kHz.
-- Escala de −72 a −6 dB com tilt de +2,5 dB/oitava, como no app Android.
-- LEDs com ataque de 35 ms, queda de 100 ms, pico com hold de 350 ms e
-  tema semáforo opcional.
-- Painel sem moldura, sempre visível, arrastável e com opacidade ajustável
-  de 0% a 100% no fundo (LEDs, texto e borda continuam opacos). Mesmo em 0%
-  o painel continua arrastável.
-- Interface ciente de DPI (PerMonitorV2) e com visual styles do Windows;
-  os tamanhos persistidos são lógicos (96 dpi) e escalam no início do app.
-- Opções de sensibilidade, largura, cor dos LEDs, tema, pico, topmost e
-  inicialização com o Windows.
-- Ícone na bandeja, instância única e configuração persistida em
-  `GraphicEQ.ini` ao lado do `.exe`.
-- Um único `.exe` estático: sem DLLs de runtime do MinGW, rede ou telemetria.
+## What it does
 
-## Importante
+- Analyzes audio playing through the default Windows output device (loopback),
+  without touching or modifying the sound.
+- Follows default output device changes: if you switch outputs in Windows,
+  capture is reinitialized automatically in about 1 second.
+- 2048-sample FFT with Hann window, recomputed every 10 ms.
+- 3 to 19 logarithmic bands between 25 Hz and 16 kHz.
+- -72 to -6 dB scale with +2.5 dB/octave tilt, matching the Android app.
+- **Clip** LED at the top of the equalizer window, with a ~1 s latch.
+- Optional 15-band graphic EQ (-∞ to +12 dB, RBJ peaking biquads) with 50 ms
+  smoothing, automatic headroom, and real-time adjustment.
+- With EQ enabled, the app captures the virtual cable (`CABLE Output`), processes
+  audio, and renders it to the selected physical output device without changing
+  the rest of the system.
+- Without VB-Cable installed, the app keeps working as a visualizer only.
+- LEDs with 35 ms attack, 100 ms decay, peak hold of 350 ms, and optional
+  traffic-light theme.
+- Frameless, always-on-top, draggable panel with adjustable background opacity
+  from 0% to 100% (LEDs, text, and border remain opaque). Even at 0% the panel
+  remains draggable.
+- DPI-aware UI (PerMonitorV2) with Windows visual styles; persisted sizes are
+  logical (96 dpi) and scaled on app startup.
+- Options for sensitivity, width, LED color, theme, peak hold, topmost, and
+  startup with Windows.
+- Tray icon, single instance, and persistent configuration in `GraphicEQ.ini`
+  next to the `.exe`.
+- One static `.exe`: no MinGW runtime DLLs, no network, no telemetry.
 
-Este programa é um **visualizador**, não um equalizador de processamento. Ele
-apenas lê a saída padrão do Windows via WASAPI loopback. O áudio reproduzido não
-é alterado.
+## Important
 
-O loopback só recebe dados enquanto há reprodução. Com o player pausado, o painel
-fica em silêncio (comportamento esperado). Aplicativos que usam modo exclusivo ou
-ASIO podem não ser capturados pelo loopback compartilhado.
+By default this program is a **visualizer**. It only reads the default Windows
+output through WASAPI loopback and does not change the audio being played.
 
-O downmix escolhe, por amostra, o canal de maior valor absoluto (preservando o
-sinal). Isso evita que um estéreo fora de fase (L = −R) apareça como silêncio.
+The equalizer is optional and requires a virtual cable. The expected routing is:
 
-## Uso
+```
+Windows (default output) -> CABLE Input -> CABLE Output -> Graphic EQ -> speakers
+```
 
-- **Arraste** o painel com o botão esquerdo para movê-lo.
-- **Duplo clique** abre as opções.
-- **Clique direito** abre o menu: opções, tamanho, sempre visível, sobre e sair.
-- O **ícone da bandeja** abre o mesmo menu.
-- `Alt+F4` encerra.
+In this mode the app is no longer just a visualizer: it applies the 15 filters
+and renders the result to the selected physical output device. The display uses
+the post-EQ signal. Without the cable, EQ stays disabled and behavior is
+identical to the 1.2.0 visualizer.
 
-As opções são aplicadas na hora. O botão **Salvar** grava o `.ini`; fechar pelo
-`X` apenas esconde a janela de opções. O programa também salva ao arrastar,
-redimensionar ou sair.
+Loopback only receives data while audio is playing. When the player is paused,
+the panel goes silent (expected behavior). Apps using exclusive mode or ASIO may
+not be captured by shared loopback.
+
+The downmix picks, per sample, the channel with the largest absolute value
+(preserving sign). This avoids an out-of-phase stereo signal (L = -R) showing up
+as silence.
+
+## Usage
+
+- **Drag** the panel with the left mouse button to move it.
+- **Double-click** to open Options.
+- **EQ button** at the top-left of the panel (or the menu) opens the equalizer.
+- In the equalizer, drag sliders; double-click or use the mouse wheel to
+  adjust/reset a band. `FLAT` resets all bands to 0 dB and `EQ ON/OFF` starts or
+  stops processing.
+- **Right-click** opens the menu: Options, Equalizer, Size, Always on top, About,
+  Exit.
+- The **tray icon** opens the same menu.
+- `Alt+F4` exits.
+
+Options are applied immediately. The **Save** button writes the `.ini`; closing
+with `X` only hides the Options window. The program also saves when dragging,
+resizing, or exiting.
 
 ## Build
 
-Requisitos no Linux/WSL:
+Requirements on Linux/WSL:
 
-- `x86_64-w64-mingw32-g++` (GCC 12 ou mais novo)
+- `x86_64-w64-mingw32-g++` (GCC 12 or newer)
 - `x86_64-w64-mingw32-windres`
 - `make`
-- `python3` (opcional; apenas para `make dist`)
+- `python3` (optional; only for `make dist`)
 
 ```sh
 make release  # release -> output/GraphicEQ.exe
-make          # alias para o build release
-make test     # roda os testes de DSP no host
-make dist     # empacota output/GraphicEQ-<versão>-win64-portable.zip
-make clean    # apaga build/ e output/
+make          # alias for the release build
+make test     # runs host DSP tests
+make dist     # packages output/GraphicEQ-<version>-win64-portable.zip
+make clean    # removes build/ and output/
 ```
 
-Roteiro de teste manual de GUI/WASAPI/DPI: `docs/SMOKE_TEST.md`.
+Manual GUI/WASAPI/DPI test checklist: `docs/SMOKE_TEST.md`.
 
-O build padrão é release: `-O2 -DNDEBUG` e link com `-s` (sem símbolos de
-depuração). O `Makefile` usa `-static`; sem isso o executável dependeria de
-`libstdc++-6.dll`, `libgcc_s_seh-1.dll` e `libwinpthread-1.dll`. Para conferir:
+The default build is release: `-O2 -DNDEBUG` and link with `-s` (no debug
+symbols). The `Makefile` uses `-static`; without it the executable would depend
+on `libstdc++-6.dll`, `libgcc_s_seh-1.dll`, and `libwinpthread-1.dll`. To check:
 
 ```sh
 x86_64-w64-mingw32-objdump -p output/GraphicEQ.exe | grep "DLL Name"
 ```
 
-Devem aparecer apenas DLLs do sistema (KERNEL32, USER32, GDI32, OLE32,
-COMCTL32, COMdlg32, ADVAPI32, SHELL32, msvcrt).
+Only system DLLs should appear (KERNEL32, USER32, GDI32, OLE32, COMCTL32,
+COMdlg32, ADVAPI32, SHELL32, msvcrt).
 
-O ícone é gerado por `tools/make_icon.py` (requer Pillow) e já está versionado em
-`src/res/app.ico`; o build não precisa de Python. O `make dist` usa
-`tools/make_dist.py` (somente biblioteca padrão do Python).
+The icon is generated with `tools/make_icon.py` (requires Pillow) and is already
+versioned in `src/res/app.ico`; the build does not need Python. `make dist` uses
+`tools/make_dist.py` (Python standard library only).
 
-## Estrutura
+## Structure
 
 ```
-src/main.cpp              entrada, instância única, Alt+F4
-src/app/                  ids, estado global, configuração e versão
-src/audio/capture.*       WASAPI loopback do dispositivo padrão
-src/dsp/                  FFT, plano de bandas, análise e envelope
-src/gfx/render.*          desenho GDI e janela em camadas
-src/ui/                   janela principal, opções, menu e bandeja
-src/res/                  ícone, manifesto, metadados e IDs de recurso
-tests/dsp_test.cpp        teste de host (FFT/bandas/envelope/escala)
-tools/make_icon.py        gerador do ícone
-tools/make_dist.py        empacotador do zip portátil
-docs/SMOKE_TEST.md        roteiro de teste manual (Windows)
-docs/screenshots/         capturas de tela usadas no README
+src/main.cpp              entry point, single instance, Alt+F4
+src/app/                  ids, global state, config, version
+src/audio/capture.*       default-device WASAPI loopback
+src/audio/engine.*        EQ engine: capture, queue, EQ, resampler, tap
+src/audio/devices.*       WASAPI endpoint enumeration/selection
+src/audio/wasapi_stream.* shared event-driven capture and render
+src/dsp/                  FFT, band plan, analysis, envelope, 15-band EQ
+src/gfx/render.*          GDI drawing and layered window
+src/ui/                   main window, equalizer, options, menu, tray
+src/res/                  icon, manifest, metadata, resource IDs
+tests/dsp_test.cpp        host test (FFT/bands/envelope/scale)
+tools/make_icon.py        icon generator
+tools/make_dist.py        portable zip packager
+docs/SMOKE_TEST.md        manual test checklist (Windows)
+docs/screenshots/         README screenshots
 ```
 
-## Configuração
+## Configuration
 
-`GraphicEQ.ini` fica ao lado do executável e usa a seção `[EQ]`:
+`GraphicEQ.ini` lives next to the executable and uses the `[EQ]` section:
 
-| Chave | Padrão | Significado |
+| Key | Default | Meaning |
 | --- | --- | --- |
-| `X`, `Y` | canto superior direito | posição do painel |
-| `W` | `520` | largura lógica em unidades de 96 dpi (260–1300) |
-| `Bands` | `15` | número de bandas (3–19) |
-| `Sensitivity` | `50` | sensibilidade (0–100) |
-| `Opacity` | `85` | opacidade do fundo do painel (0–100%) |
-| `Color` | `16770304` | cor base dos LEDs (`COLORREF` em decimal; padrão `0x00FFE500`) |
-| `Traffic` | `0` | tema semáforo (0/1) |
-| `Peak` | `1` | exibir pico (0/1) |
-| `Topmost` | `1` | sempre visível (0/1) |
-| `Startup` | `0` | iniciar com o Windows (0/1) |
+| `X`, `Y` | top-right corner | panel position |
+| `W` | `520` | logical width in 96-dpi units (260-1300) |
+| `Bands` | `15` | number of bands (3-19) |
+| `Sensitivity` | `50` | sensitivity (0-100) |
+| `Opacity` | `85` | panel background opacity (0-100%) |
+| `Color` | `16770304` | LED base color (`COLORREF` decimal; default `0x00FFE500`) |
+| `Traffic` | `0` | traffic-light theme (0/1) |
+| `Peak` | `1` | show peak hold (0/1) |
+| `Topmost` | `1` | always on top (0/1) |
+| `Startup` | `0` | start with Windows (0/1) |
+| `EqEnabled` | `0` | equalizer enabled on startup (0/1) |
+| `EqInput` | empty | capture endpoint ID (e.g. `CABLE Output`) |
+| `EqOutput` | empty | physical render endpoint ID |
+| `EqGain0`..`EqGain14` | `0` | per-band gain in tenths of dB (-1200 to 120) |
 
-O autostart usa `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+With `EqEnabled=1` and empty IDs, the app tries to select `CABLE Output` and the
+default physical output automatically. Gains use tenths of dB to avoid
+floating-point formatting issues in the `.ini`.
 
-## Versão
+Autostart uses `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 
-`version.txt` é a fonte da verdade. A versão também aparece em
-`src/app/version.h` (`APP_VERSION`) e nos metadados de `src/res/app.rc`; o
-`make` falha se os três divergirem.
+## Versioning
 
-## Referências
+`version.txt` is the source of truth. The version also appears in
+`src/app/version.h` (`APP_VERSION`), `src/res/app.rc` metadata, and
+`app.manifest`; `make` fails if version.txt, version.h, or app.rc diverge.
 
-- [`../graph-eq`](../graph-eq) — comportamento canônico de DSP e UI no Android.
-- [`../VU-LED-Windows`](../VU-LED-Windows) — esqueleto Win32/WASAPI e gotchas de
-  GDI usados como base.
+## References
+
+- [`../graph-eq`](../graph-eq) — canonical Android DSP/UI behavior.
+- [`../VU-LED-Windows`](../VU-LED-Windows) — Win32/WASAPI skeleton and GDI
+  gotchas used as a base.

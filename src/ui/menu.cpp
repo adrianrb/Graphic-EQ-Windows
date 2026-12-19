@@ -9,7 +9,8 @@
 
 void ShowContextMenu(HWND owner, bool fromTray) {
     HMENU menu = CreatePopupMenu();
-    AppendMenuW(menu, MF_STRING, IDM_OPTIONS, L"Op\u00e7\u00f5es...");
+    AppendMenuW(menu, MF_STRING, IDM_OPTIONS, L"Options...");
+    AppendMenuW(menu, MF_STRING, IDM_EQ, L"Equalizer...");
 
     HMENU size = CreatePopupMenu();
     const int current = CurrentScalePct();
@@ -28,14 +29,14 @@ void ShowContextMenu(HWND owner, bool fromTray) {
     }
     CheckMenuRadioItem(size, 0, SCALE_COUNT - 1, nearIndex, MF_BYPOSITION);
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(size),
-                L"Tamanho:");
+                L"Size:");
 
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (gState.topmost ? MF_CHECKED : 0),
-                IDM_TOPMOST, L"Sempre vis\u00edvel");
-    AppendMenuW(menu, MF_STRING, IDM_ABOUT, L"Sobre...");
+                IDM_TOPMOST, L"Always on top");
+    AppendMenuW(menu, MF_STRING, IDM_ABOUT, L"About...");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, IDM_EXIT, L"Sair\tAlt+F4");
+    AppendMenuW(menu, MF_STRING, IDM_EXIT, L"Exit\tAlt+F4");
 
     POINT pt;
     GetCursorPos(&pt);

@@ -1,5 +1,7 @@
 #include "ui/main_window.h"
 
+#include <windowsx.h>
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -10,9 +12,11 @@
 #include "app/state.h"
 #include "app/version.h"
 #include "audio/capture.h"
+#include "audio/engine.h"
 #include "dsp/envelope.h"
 #include "dsp/spectrum.h"
 #include "gfx/render.h"
+#include "ui/eq_window.h"
 #include "ui/menu.h"
 #include "ui/options_window.h"
 #include "ui/tray.h"
@@ -39,14 +43,28 @@ void ResetAnalyzerLevels() {
 }
 
 void UpdateAudio(ULONGLONG now) {
-    gAudio.Poll(gMono);
-    gCaptureReady = gAudio.Ready();
-
-    if (gCaptureReady) {
-        const int rate = gAudio.SampleRate();
+    if (audio::EqRunning()) {
+        // O equalizador já converteu o áudio para mono pós-EQ.
+        gCaptureReady = true;
+        const int rate = audio::EqCaptureRate();
         if (rate > 0 && rate != gAnalyzer.sampleRate()) {
             gAnalyzer.reset(rate);
             gLevels.assign(static_cast<size_t>(gState.bands), 0.0f);
+        }
+        gMono.assign(16384, 0.0f);
+        const std::size_t got =
+            audio::EqReadTap(gMono.data(), gMono.size());
+        gMono.resize(got);
+    } else {
+        gAudio.Poll(gMono);
+        gCaptureReady = gAudio.Ready();
+
+        if (gCaptureReady) {
+            const int rate = gAudio.SampleRate();
+            if (rate > 0 && rate != gAnalyzer.sampleRate()) {
+                gAnalyzer.reset(rate);
+                gLevels.assign(static_cast<size_t>(gState.bands), 0.0f);
+            }
         }
     }
 
@@ -171,13 +189,13 @@ void ToggleTopmost() {
 }
 
 void ShowAbout() {
-    std::wstring msg = std::wstring(APP_NAME) + L" \u2014 Sa\u00edda Padr\u00e3o\nVers\u00e3o ";
+    std::wstring msg = std::wstring(APP_NAME) + L" \u2014 Default Output\nVersion ";
     msg += APP_VERSION;
-    msg += L"\n\nVisualizador de espectro para Windows.\n"
-           L"Captura a sa\u00edda padr\u00e3o via WASAPI loopback; "
-           L"n\u00e3o altera o \u00e1udio.\n\n"
+    msg += L"\n\nSpectrum visualizer and optional 15-band equalizer.\n"
+           L"Captures the default output via WASAPI; with EQ enabled, "
+           L"it processes the virtual cable and renders to the physical output.\n\n"
            L"(2026) Copyleft by adrian.barbosa@gmail.com";
-    MessageBoxW(gMain, msg.c_str(), L"Sobre...", MB_OK | MB_ICONINFORMATION);
+    MessageBoxW(gMain, msg.c_str(), L"About...", MB_OK | MB_ICONINFORMATION);
 }
 
 namespace {
@@ -230,6 +248,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     }
 
     case WM_LBUTTONDOWN:
+        if (IsEqButtonAt(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) {
+            ShowEqWindow();
+            return 0;
+        }
         StartDrag(hwnd);
         return 0;
 
@@ -263,6 +285,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case IDM_OPTIONS:
             ShowOptions();
             return 0;
+        case IDM_EQ:
+            ShowEqWindow();
+            return 0;
         case IDM_TOPMOST:
             ToggleTopmost();
             return 0;
@@ -293,6 +318,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             DestroyWindow(gOpts);
             gOpts = nullptr;
         }
+        DestroyEqWindow();
         PostQuitMessage(0);
         return 0;
     }

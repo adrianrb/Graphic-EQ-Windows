@@ -18,6 +18,7 @@ ULONGLONG gLastTickMs = 0;
 
 HWND gMain = nullptr;
 HWND gOpts = nullptr;
+HWND gEq = nullptr;
 
 float GainFromSensitivity(int percent) {
     const int p = std::clamp(percent, 0, 100);

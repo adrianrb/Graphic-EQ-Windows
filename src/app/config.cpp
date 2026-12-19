@@ -1,6 +1,7 @@
 #include "app/config.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cwchar>
 #include <string>
 
@@ -75,6 +76,32 @@ void LoadIni() {
         GetPrivateProfileIntW(SECTION, L"Topmost", 1, gIniPath.c_str()) != 0;
     gState.startup =
         GetPrivateProfileIntW(SECTION, L"Startup", 0, gIniPath.c_str()) != 0;
+
+    // Equalizador global. Os ganhos ficam em décimos de dB para evitar
+    // problemas de formatação de ponto flutuante no .ini.
+    gState.eqEnabled =
+        GetPrivateProfileIntW(SECTION, L"EqEnabled", 0, gIniPath.c_str()) != 0;
+
+    wchar_t device[1024] = {};
+    GetPrivateProfileStringW(SECTION, L"EqInput", L"", device, 1024,
+                             gIniPath.c_str());
+    gState.eqInputId = device;
+    device[0] = L'\0';
+    GetPrivateProfileStringW(SECTION, L"EqOutput", L"", device, 1024,
+                             gIniPath.c_str());
+    gState.eqOutputId = device;
+
+    for (int i = 0; i < EQ_BANDS; ++i) {
+        wchar_t key[32];
+        swprintf(key, 32, L"EqGain%d", i);
+        wchar_t value[64] = {};
+        GetPrivateProfileStringW(SECTION, key, L"0", value, 64,
+                                 gIniPath.c_str());
+        const long tenths = wcstol(value, nullptr, 10);
+        const float db = std::clamp(static_cast<float>(tenths) / 10.0f,
+                                    -120.0f, 12.0f);
+        gState.eqGains[static_cast<std::size_t>(i)] = db;
+    }
 }
 
 void SaveIni() {
@@ -82,10 +109,14 @@ void SaveIni() {
         return;
     }
 
-    wchar_t b[64];
+    wchar_t b[1024];
     auto wr = [&](const wchar_t* key, int value) {
-        swprintf(b, 64, L"%d", value);
+        swprintf(b, 1024, L"%d", value);
         WritePrivateProfileStringW(SECTION, key, b, gIniPath.c_str());
+    };
+    auto wrText = [&](const wchar_t* key, const std::wstring& value) {
+        WritePrivateProfileStringW(SECTION, key, value.c_str(),
+                                   gIniPath.c_str());
     };
 
     RECT rc = {};
@@ -103,6 +134,17 @@ void SaveIni() {
     wr(L"Peak", gState.showPeak ? 1 : 0);
     wr(L"Topmost", gState.topmost ? 1 : 0);
     wr(L"Startup", gState.startup ? 1 : 0);
+
+    wr(L"EqEnabled", gState.eqEnabled ? 1 : 0);
+    wrText(L"EqInput", gState.eqInputId);
+    wrText(L"EqOutput", gState.eqOutputId);
+    for (int i = 0; i < EQ_BANDS; ++i) {
+        wchar_t key[32];
+        swprintf(key, 32, L"EqGain%d", i);
+        wr(key, static_cast<int>(
+                   std::lround(gState.eqGains[static_cast<std::size_t>(i)] *
+                               10.0f)));
+    }
 }
 
 bool SetStartup(bool on) {
