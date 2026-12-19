@@ -36,6 +36,13 @@ padrão do Windows.
 - [ ] Arrastar cada slider: o som muda em tempo real, sem estalos.
 - [ ] Duplo clique e roda do mouse: banda zera/ajusta em passos de 0,5 dB.
 - [ ] `FLAT` volta todas as bandas para 0 dB.
+- [ ] Ajuste fino com teclas de seta: setas ajustam a banda selecionada em 0,1 dB,
+      Shift+setas ajustam em 1 dB. Clique central ou duplo clique rápido zera a banda
+      em 0 dB.
+- [ ] Salvar/carregar presets do EQ via menu: `Salvar preset do EQ` / `Carregar preset do EQ`
+      armazena/retorna todos os 15 ganhos de banda para o `.ini` para recall na reinicialização.
+- [ ] Toggle EQ ON/OFF: botão engaja/desengaja o processamento de 15 bandas mantendo
+      todas as posições dos sliders para recall instantâneo.
 - [ ] Ganhos altos (+12 dB) não distorcem além do clip esperado; o LED **CLIP**
       acende por ~1 s.
 - [ ] Fechar e reabrir o app: ganhos, dispositivos e estado do EQ persistem.

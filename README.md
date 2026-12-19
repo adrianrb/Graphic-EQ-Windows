@@ -17,6 +17,10 @@ Current version: **1.3.0**.
 
 <img src="docs/screenshots/main-window.png" alt="Graphic EQ main panel" width="720">
 
+**Equalizer window** — 15-band graphic EQ with sliders, gain values, and clip indicator:
+
+<img src="docs/screenshots/main-window.png" alt="Graphic EQ equalizer window" width="720">
+
 **Options** — analysis, appearance, and behavior:
 
 <img src="docs/screenshots/options.png" alt="Graphic EQ options window" width="520">

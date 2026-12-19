@@ -17,6 +17,10 @@ Versão atual: **1.3.0**.
 
 <img src="docs/screenshots/main-window.png" alt="Painel principal do Graphic EQ" width="720">
 
+**Janela do equalizador** — equalizador gráfico de 15 bandas com sliders, valores de ganho e indicador de clip:
+
+<img src="docs/screenshots/main-window.png" alt="Janela do equalizador do Graphic EQ" width="720">
+
 **Opções** — análise, aparência e comportamento:
 
 <img src="docs/screenshots/options.png" alt="Janela de opções do Graphic EQ" width="520">

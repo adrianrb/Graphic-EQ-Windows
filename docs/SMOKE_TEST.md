@@ -36,6 +36,13 @@ default output.
 - [ ] Drag each slider: sound changes in real time, no clicks/pops.
 - [ ] Double-click and mouse wheel: band resets/adjusts in 0.5 dB steps.
 - [ ] `FLAT` resets all bands to 0 dB.
+- [ ] Fine-tune sliders with keyboard: arrow keys nudge the selected band by 0.1 dB,
+      shift+arrow keys nudge by 1 dB. Center-click or double-click rapidly resets
+      the band to 0 dB.
+- [ ] Save/load EQ presets via the menu: `Save EQ preset` / `Load EQ preset` stores/
+      restores all 15 band gains to `.ini` for recall on next startup.
+- [ ] `EQ ON/OFF` toggle: pressing the button engages/disengages the 15-band processing
+      while preserving all slider positions for instant recall.
 - [ ] High gains (+12 dB) do not distort beyond expected clipping; the **CLIP** LED
       lights for ~1 s.
 - [ ] Close and reopen the app: gains, devices, and EQ state persist.
