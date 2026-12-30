@@ -53,6 +53,7 @@ HDC gDibDC = nullptr;
 void* gDibBits = nullptr;
 int gDibW = 0;
 int gDibH = 0;
+float gRenderFade = 1.0f;
 
 BYTE Byte(float value) {
     return static_cast<BYTE>(std::clamp(value, 0.0f, 255.0f));
@@ -467,6 +468,7 @@ void RenderLayered() {
     // alpha 1 (imperceptível) para o painel continuar arrastável.
     const BYTE panelAlpha = static_cast<BYTE>(std::clamp(
         255 * gState.opacity / 100, 1, 255));
+    const float fade = std::clamp(gRenderFade, 0.0f, 1.0f);
     auto* pixels = static_cast<DWORD*>(gDibBits);
     const int total = width * height;
     for (int i = 0; i < total; ++i) {
@@ -477,6 +479,9 @@ void RenderLayered() {
         } else if (rgb == 0) {
             // Cantos arredondados: alpha 1 mantém a área arrastável.
             alpha = 1;
+        }
+        if (fade < 1.0f) {
+            alpha = static_cast<BYTE>(alpha * fade);
         }
         const BYTE r = static_cast<BYTE>((pixels[i] >> 16) & 0xFF);
         const BYTE g = static_cast<BYTE>((pixels[i] >> 8) & 0xFF);
@@ -506,6 +511,10 @@ void RequestRepaint() {
     if (gMain) {
         InvalidateRect(gMain, nullptr, FALSE);
     }
+}
+
+void SetRenderFade(float fade) {
+    gRenderFade = std::clamp(fade, 0.0f, 1.0f);
 }
 
 void InvalidatePalette() {

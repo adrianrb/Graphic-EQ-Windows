@@ -129,17 +129,19 @@ void CreateControls(HWND h) {
        12, 354, 300, 20, IDC_CHK_PEAK);
     mk(L"BUTTON", L"Always on top", BS_AUTOCHECKBOX,
        12, 382, 220, 20, IDC_CHK_TOPMOST);
+    mk(L"BUTTON", L"Esconder ao passar o mouse", BS_AUTOCHECKBOX,
+       12, 410, 300, 20, IDC_CHK_HIDE_HOVER);
     mk(L"BUTTON", L"Start with Windows", BS_AUTOCHECKBOX,
        250, 382, 240, 20, IDC_CHK_STARTUP);
 
     mk(L"BUTTON", L"Save", BS_PUSHBUTTON,
-       12, 418, 90, 28, IDC_BTN_SAVE);
+       12, 446, 90, 28, IDC_BTN_SAVE);
     mk(L"BUTTON", L"Fechar", BS_PUSHBUTTON,
-       112, 418, 90, 28, IDC_BTN_CLOSE);
+       112, 446, 90, 28, IDC_BTN_CLOSE);
     mk(L"STATIC",
        L"Arraste o painel com o bot\u00e3o esquerdo.\n"
        L"Right-click the panel for the menu.",
-       SS_LEFT, 230, 414, 258, 34, 0);
+       SS_LEFT, 230, 442, 258, 34, 0);
 
     SyncOptions();
 }
@@ -200,6 +202,8 @@ void SyncOptions() {
                    gState.traffic ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(gOpts, IDC_CHK_TOPMOST,
                    gState.topmost ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(gOpts, IDC_CHK_HIDE_HOVER,
+                   gState.hideOnHover ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(gOpts, IDC_CHK_STARTUP,
                    gState.startup ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(gOpts, IDC_CHK_PEAK,
@@ -274,6 +278,11 @@ LRESULT CALLBACK OptionsProc(HWND h, UINT msg, WPARAM wParam, LPARAM lParam) {
                 gState.topmost =
                     IsDlgButtonChecked(h, IDC_CHK_TOPMOST) == BST_CHECKED;
                 ApplyTopmost();
+                SaveIni();
+                break;
+            case IDC_CHK_HIDE_HOVER:
+                gState.hideOnHover =
+                    IsDlgButtonChecked(h, IDC_CHK_HIDE_HOVER) == BST_CHECKED;
                 SaveIni();
                 break;
             case IDC_CHK_STARTUP:

@@ -2,7 +2,7 @@
 
 ## Current state
 
-- Native Windows port of `../graph-eq` at **v1.3.0**: C++17 + Win32 + GDI + WASAPI,
+- Native Windows port of `../graph-eq` at **v1.4.0**: C++17 + Win32 + GDI + WASAPI,
   cross-compiled with MinGW-w64 to one portable `.exe`.
 - Default behavior is a **visualizer**: it only reads the default output via WASAPI
   loopback and never modifies audio. v1.3.0 adds an optional global 15-band EQ
@@ -146,6 +146,12 @@ docs/SMOKE_TEST.md               roteiro manual de GUI/WASAPI/DPI
   apenas regiões, ou o layered surface fica inconsistente.
 - Arrastar é manual (cliente inteiro); não há barra de título. Duplo clique abre opções,
   clique direito abre o menu, bandeja tem o mesmo menu.
+- `HideOnHover` (v1.4.0, padrão 0) esconde o painel quando o cursor entra no seu
+  retângulo: fade de 200 ms via `SetRenderFade` (alpha multiplicado em
+  `RenderLayered`); a janela só recebe `SW_HIDE` ao chegar a 0 e o fade é
+  revertido se o cursor sair antes. Desativado durante o arrasto.
+- `make dist` gera dois zips em `output/`: `GraphicEQ-<ver>-win64-portable.zip`
+  (README en-US) e `GraphicEQ-<ver>-win64-portable-pt_BR.zip` (README pt-BR).
 
 ## Versioning and git
 

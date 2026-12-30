@@ -5,9 +5,10 @@
 Visualizador de espectro da saída padrão do Windows, port nativo do
 [`graph-eq`](../graph-eq) Android para **C++17 + Win32 + GDI + WASAPI loopback**.
 A partir da 1.3.0 inclui um equalizador gráfico opcional de 15 bandas, com
-processamento global via cabo virtual (VB-Cable).
+processamento global via cabo virtual (VB-Cable). A versão 1.4.0 adiciona a
+opção de esconder o painel com transição suave quando o mouse passa por cima.
 
-Versão atual: **1.3.0**.
+Versão atual: **1.4.0**.
 
 <img src="icon128x128.png" alt="Ícone do Graphic EQ" width="96">
 
@@ -53,10 +54,13 @@ Versão atual: **1.3.0**.
 - Painel sem moldura, sempre visível, arrastável e com opacidade ajustável
   de 0% a 100% no fundo (LEDs, texto e borda continuam opacos). Mesmo em 0%
   o painel continua arrastável.
+- Opção **Esconder ao passar o mouse**: o painel some com fade de 200 ms
+  quando o cursor passa sobre ele e reaparece suavemente quando o cursor sai.
 - Interface ciente de DPI (PerMonitorV2) e com visual styles do Windows;
   os tamanhos persistidos são lógicos (96 dpi) e escalam no início do app.
-- Opções de sensibilidade, largura, cor dos LEDs, tema, pico, topmost e
-  inicialização com o Windows.
+- Opções de sensibilidade, largura, cor dos LEDs, tema, pico, topmost, esconder
+  ao passar o mouse (checkbox abaixo de **Always on top**) e inicialização com
+  o Windows.
 - Ícone na bandeja, instância única e configuração persistida em
   `GraphicEQ.ini` ao lado do `.exe`.
 - Um único `.exe` estático: sem DLLs de runtime do MinGW, rede ou telemetria.
@@ -197,7 +201,7 @@ Requisitos no Linux/WSL:
 make release  # release -> output/GraphicEQ.exe
 make          # alias para o build release
 make test     # roda os testes de DSP no host
-make dist     # empacota output/GraphicEQ-<versão>-win64-portable.zip
+make dist     # empacota os zips portáteis en-US e pt-BR em output/
 make clean    # apaga build/ e output/
 ```
 
@@ -253,6 +257,7 @@ docs/screenshots/         capturas de tela usadas no README
 | `Traffic` | `0` | tema semáforo (0/1) |
 | `Peak` | `1` | exibir pico (0/1) |
 | `Topmost` | `1` | sempre visível (0/1) |
+| `HideOnHover` | `0` | esconder o painel ao passar o mouse (0/1) |
 | `Startup` | `0` | iniciar com o Windows (0/1) |
 | `EqEnabled` | `0` | equalizador ligado ao iniciar (0/1) |
 | `EqInput` | vazio | ID do endpoint de captura (ex.: `CABLE Output`) |

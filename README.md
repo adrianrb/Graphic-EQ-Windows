@@ -5,9 +5,10 @@
 Windows default-output spectrum visualizer, a native port of
 [`graph-eq`](../graph-eq) (Android) to **C++17 + Win32 + GDI + WASAPI loopback**.
 Version 1.3.0 also adds an optional 15-band graphic equalizer with global
-processing through a virtual audio cable (VB-Cable).
+processing through a virtual audio cable (VB-Cable). Version 1.4.0 adds the
+option to hide the panel with a smooth fade while the mouse hovers over it.
 
-Current version: **1.3.0**.
+Current version: **1.4.0**.
 
 <img src="icon128x128.png" alt="Graphic EQ icon" width="96">
 
@@ -54,10 +55,13 @@ Current version: **1.3.0**.
 - Frameless, always-on-top, draggable panel with adjustable background opacity
   from 0% to 100% (LEDs, text, and border remain opaque). Even at 0% the panel
   remains draggable.
+- Optional **hide on mouse hover**: the panel fades out in 200 ms when the
+  cursor passes over it and fades back in when the cursor leaves.
 - DPI-aware UI (PerMonitorV2) with Windows visual styles; persisted sizes are
   logical (96 dpi) and scaled on app startup.
-- Options for sensitivity, width, LED color, theme, peak hold, topmost, and
-  startup with Windows.
+- Options for sensitivity, width, LED color, theme, peak hold, topmost, hide on
+  hover, and startup with Windows; the hide-on-hover checkbox is below
+  **Always on top** in the Options window.
 - Tray icon, single instance, and persistent configuration in `GraphicEQ.ini`
   next to the `.exe`.
 - One static `.exe`: no MinGW runtime DLLs, no network, no telemetry.
@@ -195,7 +199,7 @@ Requirements on Linux/WSL:
 make release  # release -> output/GraphicEQ.exe
 make          # alias for the release build
 make test     # runs host DSP tests
-make dist     # packages output/GraphicEQ-<version>-win64-portable.zip
+make dist     # packages en-US and pt-BR portable zips in output/
 make clean    # removes build/ and output/
 ```
 
@@ -251,6 +255,7 @@ docs/screenshots/         README screenshots
 | `Traffic` | `0` | traffic-light theme (0/1) |
 | `Peak` | `1` | show peak hold (0/1) |
 | `Topmost` | `1` | always on top (0/1) |
+| `HideOnHover` | `0` | hide panel when the mouse hovers over it (0/1) |
 | `Startup` | `0` | start with Windows (0/1) |
 | `EqEnabled` | `0` | equalizer enabled on startup (0/1) |
 | `EqInput` | empty | capture endpoint ID (e.g. `CABLE Output`) |

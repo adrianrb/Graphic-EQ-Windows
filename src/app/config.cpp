@@ -74,6 +74,9 @@ void LoadIni() {
         GetPrivateProfileIntW(SECTION, L"Peak", 1, gIniPath.c_str()) != 0;
     gState.topmost =
         GetPrivateProfileIntW(SECTION, L"Topmost", 1, gIniPath.c_str()) != 0;
+    gState.hideOnHover =
+        GetPrivateProfileIntW(SECTION, L"HideOnHover", 0,
+                              gIniPath.c_str()) != 0;
     gState.startup =
         GetPrivateProfileIntW(SECTION, L"Startup", 0, gIniPath.c_str()) != 0;
 
@@ -133,6 +136,7 @@ void SaveIni() {
     wr(L"Traffic", gState.traffic ? 1 : 0);
     wr(L"Peak", gState.showPeak ? 1 : 0);
     wr(L"Topmost", gState.topmost ? 1 : 0);
+    wr(L"HideOnHover", gState.hideOnHover ? 1 : 0);
     wr(L"Startup", gState.startup ? 1 : 0);
 
     wr(L"EqEnabled", gState.eqEnabled ? 1 : 0);

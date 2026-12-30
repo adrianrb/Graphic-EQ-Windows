@@ -1,4 +1,4 @@
-# Teste manual — Graphic EQ 1.3.0
+# Teste manual — Graphic EQ 1.4.0
 
 [English](SMOKE_TEST.md)
 
@@ -6,7 +6,7 @@ Testes de host (`make test`) cobrem DSP, bandas, envelope, escala, conversão de
 amostras, resampler e os 15 biquads. Os itens abaixo precisam ser executados no
 Windows, com o `.exe` release.
 
-**Pré-requisitos:** Windows 10/11 x64, `GraphicEQ.exe` 1.3.0, um player de
+**Pré-requisitos:** Windows 10/11 x64, `GraphicEQ.exe` 1.4.0, um player de
 áudio e, para DPI, um monitor com escala diferente da primária (se possível).
 Para o equalizador: VB-Cable instalado e `CABLE Input` definido como saída
 padrão do Windows.
@@ -70,6 +70,15 @@ padrão do Windows.
 - [ ] Opacidade 100%: LEDs e pico sem contorno preto ou “furos” transparentes.
 - [ ] Alternar tema semáforo e tema simples; conferir cores e pico branco/colorido.
 
+## Esconder ao passar o mouse
+
+- [ ] Marcar **Esconder ao passar o mouse** nas Opções: passar o cursor sobre o
+      painel faz um fade-out em ~200 ms; tirar o cursor faz o fade-in suave.
+- [ ] Se o cursor sair durante o fade-out, o painel volta suavemente sem ficar oculto.
+- [ ] O arrasto não é interrompido pelo fade; o painel volta a aceitar cliques ao
+      desmarcar a opção.
+- [ ] `HideOnHover` persiste no `GraphicEQ.ini` entre reinicializações.
+
 ## Inicialização com o Windows
 
 - [ ] Marcar **Iniciar com o Windows** e conferir
@@ -89,9 +98,10 @@ padrão do Windows.
 
 ## Portabilidade e metadados
 
-- [ ] Extrair `GraphicEQ-1.3.0-win64-portable.zip` em uma pasta limpa e executar.
+- [ ] Extrair `GraphicEQ-1.4.0-win64-portable.zip` (en-US) ou
+      `GraphicEQ-1.4.0-win64-portable-pt_BR.zip` (pt-BR) em uma pasta limpa e executar.
 - [ ] Confirmar que não pede DLLs do MinGW e que usa visual styles do Windows.
-- [ ] Conferir “Sobre” e propriedades do `.exe` com versão 1.3.0.
+- [ ] Conferir “Sobre” e propriedades do `.exe` com versão 1.4.0.
 - [ ] Testar com um app em modo exclusivo/ASIO: comportamento esperado é não
       capturar o áudio desse app.
 

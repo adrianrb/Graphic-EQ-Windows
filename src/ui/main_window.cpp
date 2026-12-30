@@ -33,6 +33,9 @@ RECT gDragRect = {};
 bool gWasActive = false;
 bool gWasAudioStatus = false;
 bool gWasCaptureStatus = false;
+bool gHoverHidden = false;      // janela já oculta ao final do fade-out
+float gHoverAlpha = 1.0f;       // alpha atual do fade de hover (0..1)
+ULONGLONG gHoverTickMs = 0;
 
 LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
 
@@ -126,6 +129,58 @@ void UpdateDrag(HWND hwnd) {
                  0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+void UpdateHoverFade(ULONGLONG now) {
+    if (!gMain) {
+        return;
+    }
+
+    bool wantHidden = false;
+    if (gState.hideOnHover && !gDragging) {
+        POINT p = {};
+        RECT rc = {};
+        if (GetCursorPos(&p) && GetWindowRect(gMain, &rc)) {
+            wantHidden = PtInRect(&rc, p) != FALSE;
+        }
+    }
+
+    if (!wantHidden && gHoverHidden) {
+        gHoverHidden = false;
+        ShowWindow(gMain, SW_SHOWNOACTIVATE);
+    }
+
+    const float target = wantHidden ? 0.0f : 1.0f;
+    if (gHoverTickMs == 0) {
+        gHoverTickMs = now;
+    }
+    const float dt = static_cast<float>(std::clamp(
+        (now - gHoverTickMs) / 1000.0, 0.0, 0.1));
+    gHoverTickMs = now;
+
+    if (gHoverAlpha == target) {
+        return;
+    }
+
+    const float step = dt / 0.2f;   // fade completo em 200 ms
+    if (gHoverAlpha < target) {
+        gHoverAlpha = std::min(target, gHoverAlpha + step);
+    } else {
+        gHoverAlpha = std::max(target, gHoverAlpha - step);
+    }
+
+    if (gHoverAlpha <= 0.0f && wantHidden) {
+        gHoverAlpha = 0.0f;
+        if (IsWindowVisible(gMain)) {
+            ShowWindow(gMain, SW_HIDE);
+        }
+        gHoverHidden = true;
+    }
+
+    SetRenderFade(gHoverAlpha);
+    if (IsWindowVisible(gMain)) {
+        RequestRepaint();
+    }
+}
+
 }  // namespace
 
 bool RegisterMainWindowClass(HINSTANCE hInst, HICON big, HICON small) {
@@ -216,7 +271,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
     case WM_TIMER:
         if (wParam == IDT_AUDIO) {
-            UpdateAudio(GetTickCount64());
+            const ULONGLONG now = GetTickCount64();
+            UpdateAudio(now);
+            UpdateHoverFade(now);
         }
         return 0;
 

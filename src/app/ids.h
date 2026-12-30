@@ -28,6 +28,7 @@ enum {
     IDC_SLIDER_OPACITY,
     IDC_CHK_TRAFFIC,
     IDC_CHK_TOPMOST,
+    IDC_CHK_HIDE_HOVER,
     IDC_CHK_STARTUP,
     IDC_CHK_PEAK,
     IDC_BTN_COLOR,
@@ -49,5 +50,5 @@ enum {
 inline const wchar_t* const MAIN_CLASS = L"GraphicEQ";
 inline const wchar_t* const OPT_CLASS  = L"GraphicEQOptions";
 inline const wchar_t* const EQ_CLASS   = L"GraphicEQEqualizer";
-inline constexpr int OPT_CW = 520, OPT_CH = 460;
+inline constexpr int OPT_CW = 520, OPT_CH = 486;
 inline constexpr int EQ_CW = 780, EQ_CH = 424;

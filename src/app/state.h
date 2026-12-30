@@ -19,6 +19,7 @@ struct AppState {
     bool traffic = false;              // tema verde/amarelo/laranja/vermelho
     bool showPeak = true;
     bool topmost = true;
+    bool hideOnHover = false;          // esconder o painel quando o mouse passa por cima
     bool startup = false;
 
     // Equalizador global (desligado por padrão: sem cabo, o app continua
